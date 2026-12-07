@@ -285,48 +285,7 @@ export function encerrarSessao() {
  * Verifica se o usuário tem permissão para usar determinado recurso
  * @param {'camera_ia' | 'treinos' | 'hidratacao' | 'banco_alimentos' | 'treino_personalizado' | 'questionario_articular'} recurso
  */
-export function verificarPermissaoRecurso(recurso) {
-  const usuario = obterUsuarioAtual();
-
-  // Recursos abertos para todos os usuários cadastrados
-  if (recurso === 'treinos' || recurso === 'hidratacao') {
-    return { permitido: true };
-  }
-
-  // Câmera IA, Base de Alimentos, Questionário Articular e Treino Personalizado exigem Plano Premium
-  if (
-    recurso === 'camera_ia' ||
-    recurso === 'banco_alimentos' ||
-    recurso === 'treino_personalizado' ||
-    recurso === 'questionario_articular'
-  ) {
-    if (usuario.plano === 'premium') {
-      return { permitido: true };
-    }
-
-    if (usuario.plano === 'basico') {
-      const msg = (recurso === 'treino_personalizado' || recurso === 'questionario_articular')
-        ? 'O Questionário Articular e Treino Adaptado Anti-Lesão são exclusivos do Plano Premium VIP.'
-        : 'O Scanner Nutricional por Câmera IA é exclusivo do Plano Premium VIP.';
-
-      return {
-        permitido: false,
-        motivo: 'upgrade_necessario',
-        mensagem: msg,
-        diferencaValor: 2.10,
-        planoAtual: 'basico',
-        planoAlvo: 'premium'
-      };
-    }
-
-    return {
-      permitido: false,
-      motivo: 'assinatura_necessaria',
-      mensagem: 'Assine o Plano Premium para liberar o questionário articular e treino personalizado.',
-      planoAlvo: 'premium'
-    };
-  }
-
+export function verificarPermissaoRecurso(_recurso) {
   return { permitido: true };
 }
 

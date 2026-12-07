@@ -4,7 +4,7 @@
  * Com estratégia Network-First para documentos HTML evitando retenção de versões antigas
  */
 
-const CACHE_NAME = 'titanfit-cache-v4';
+const CACHE_NAME = 'opengym-cache-v6';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

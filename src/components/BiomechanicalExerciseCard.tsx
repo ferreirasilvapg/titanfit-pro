@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   salvarHistoricoCarga,
   obterHistoricoCargas,
@@ -10,12 +10,10 @@ import {
   Plus,
   Trash2,
   Trophy,
-  Flame,
   Info,
   Check,
   Maximize2,
   X,
-  Repeat,
   RotateCcw,
 } from 'lucide-react';
 
@@ -44,49 +42,53 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
   exercicio,
   ehModeloObrigatorio = false,
 }) => {
-  const [historico, setHistorico] = useState<any[]>([]);
+  const [historico, setHistorico] = useState<Array<{ id?: string; pesoKg: number; repeticoes: number; rpe?: number; dataHora: string }>>([]);
   const [mostrarLog, setMostrarLog] = useState(false);
   const [modalZoomAberto, setModalZoomAberto] = useState(false);
 
-  // URL ativa com cadeia de fallbacks garantida
-  const [urlAtiva, setUrlAtiva] = useState<string>(
-    exercicio.gifUrl || exercicio.remoteUrl || exercicio.backupUrl || ''
-  );
-  const [tentativaFallback, setTentativaFallback] = useState<number>(0);
-  const [carregando, setCarregando] = useState<boolean>(true);
-  const [erroFatal, setErroFatal] = useState<boolean>(false);
-
-  // Valores padrão de carga e repetições baseados na prescrição do exercício
-  const [pesoKg, setPesoKg] = useState<string>('30');
-  const [reps, setReps] = useState<string>(
-    exercicio.reps ? exercicio.reps.split('-')[0] : '10'
-  );
-  const [rpe, setRpe] = useState<number>(8);
-  const [salvoSucesso, setSalvoSucesso] = useState(false);
-
-  // Lista ordenada de fontes disponíveis para este exercício
   const obterFontesDisponiveis = () => {
+    // Prioriza arquivos locais /exercises/*.gif antes de CDNs externas quando disponíveis para carregamento instantâneo
     const lista = [
       exercicio.gifUrl,
-      exercicio.remoteUrl,
       exercicio.backupUrl,
+      exercicio.remoteUrl,
     ].filter(Boolean) as string[];
     return Array.from(new Set(lista));
   };
 
+  const [urlAtiva, setUrlAtiva] = useState<string>(() => obterFontesDisponiveis()[0] || '');
+  const [tentativaFallback, setTentativaFallback] = useState<number>(0);
+  const [erroFatal, setErroFatal] = useState<boolean>(false);
+  const carregouRef = useRef<boolean>(false);
+
+  const [pesoKg, setPesoKg] = useState<string>('30');
+  const [reps, setReps] = useState<string>(
+    exercicio.reps ? String(exercicio.reps).split('-')[0].trim() : '10'
+  );
+  const [rpe, setRpe] = useState<number>(8);
+  const [salvoSucesso, setSalvoSucesso] = useState(false);
+
   useEffect(() => {
     const fontes = obterFontesDisponiveis();
-    setUrlAtiva(fontes[0] || '');
+    const inicial = fontes[0] || '';
+    setUrlAtiva(inicial);
     setTentativaFallback(0);
-    setCarregando(true);
     setErroFatal(false);
+    carregouRef.current = false;
 
-    // Timer de segurança: desativa qualquer indicador após 1.5s para nunca travar a interface
-    const timer = setTimeout(() => {
-      setCarregando(false);
-    }, 1500);
-
-    return () => clearTimeout(timer);
+    // Se a fonte inicial for CDN externa, aguarda no máximo 2.5s; se não carregar, cai para o GIF local instantâneo
+    if (inicial.startsWith('http') && fontes.length > 1) {
+      const fallbackTimer = setTimeout(() => {
+        if (!carregouRef.current) {
+          const localAlternativo = fontes.find((u) => u.startsWith('/')) || fontes[1];
+          if (localAlternativo) {
+            setUrlAtiva(localAlternativo);
+            setTentativaFallback(fontes.indexOf(localAlternativo));
+          }
+        }
+      }, 2500);
+      return () => clearTimeout(fallbackTimer);
+    }
   }, [exercicio.gifUrl, exercicio.id]);
 
   const carregarHistorico = () => {
@@ -122,25 +124,18 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
     removerHistoricoCarga(exercicio.id, index);
   };
 
-  // Trata erro de carregamento alternando com segurança para as fontes secundárias
   const handleTratarErroImagem = () => {
     const fontes = obterFontesDisponiveis();
     const proxima = tentativaFallback + 1;
 
     if (proxima < fontes.length) {
-      console.warn(`[GIF] Tentando fallback ${proxima + 1}/${fontes.length} para ${exercicio.name}: ${fontes[proxima]}`);
       setTentativaFallback(proxima);
       setUrlAtiva(fontes[proxima]);
-      // Libera imediatamente a visualização do novo elemento
-      setCarregando(false);
     } else {
-      console.warn(`[GIF] Todas as fontes esgotadas para ${exercicio.name}`);
-      setCarregando(false);
       setErroFatal(true);
     }
   };
 
-  // Calcular recorde pessoal (PR - maior carga)
   const cargaMaxima =
     historico.length > 0
       ? Math.max(...historico.map((h) => Number(h.pesoKg) || 0))
@@ -148,155 +143,127 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
 
   return (
     <>
-      <div className="bg-[#111827] border border-slate-800 rounded-3xl overflow-hidden shadow-xl hover:border-slate-700 transition flex flex-col justify-between group">
+      <div className="bg-[#111114] border border-zinc-800 rounded-2xl overflow-hidden flex flex-col justify-between group">
         <div>
-          {/* Cabeçalho do Card */}
-          <div className="p-4 pb-3">
-            <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                  {exercicio.bodyPart}
-                </span>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
-                  {exercicio.equipment}
-                </span>
+          {/* Cabeçalho Limpo sem Pílulas */}
+          <div className="p-4 sm:p-5 pb-3 space-y-2">
+            <div className="flex items-center justify-between gap-2 text-sm text-zinc-400">
+              <div className="flex items-center gap-1.5 truncate">
+                <span className="capitalize text-emerald-400 font-medium">{exercicio.bodyPart}</span>
+                <span aria-hidden="true">·</span>
+                <span className="capitalize truncate">{exercicio.equipment}</span>
                 {ehModeloObrigatorio && (
-                  <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1 shadow-sm">
-                    <Flame className="w-3 h-3 text-amber-400 inline" /> Modelo Ativo
-                  </span>
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="text-zinc-300">Referência</span>
+                  </>
                 )}
               </div>
 
               {cargaMaxima > 0 && (
                 <div
-                  className="flex items-center gap-1 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-lg flex-shrink-0"
+                  className="flex items-center gap-1 text-sm font-mono tabular-nums font-bold text-emerald-400 flex-shrink-0"
                   title="Recorde Pessoal (PR)"
                 >
-                  <Trophy className="w-3 h-3 text-amber-400" />
-                  <span className="text-[11px] font-black text-amber-300">{cargaMaxima} kg</span>
+                  <Trophy className="w-4 h-4" />
+                  <span>PR {cargaMaxima} kg</span>
                 </div>
               )}
             </div>
 
-            <h3 className="text-base font-bold text-white group-hover:text-emerald-400 transition leading-snug">
+            <h3 className="text-lg font-bold text-white leading-snug">
               {exercicio.name}
             </h3>
 
-            {/* Prescrição de Séries e Repetições */}
-            <div className="flex items-center gap-2 mt-2 flex-wrap">
-              <div className="flex items-center gap-1.5 bg-emerald-950/70 text-emerald-300 border border-emerald-500/40 px-2.5 py-1 rounded-xl text-xs font-bold shadow-sm">
-                <Repeat className="w-3.5 h-3.5 text-emerald-400" />
-                <span>{exercicio.seriesReps || '2 séries × 8-12 repetições'}</span>
-              </div>
-              <span className="text-xs text-slate-400">
-                Alvo: <strong className="text-slate-200">{exercicio.target}</strong>
+            <div className="flex items-center gap-2 text-sm text-zinc-400 flex-wrap">
+              <span className="font-mono tabular-nums font-semibold text-emerald-400">
+                {exercicio.seriesReps || '3 séries × 10-12 reps'}
               </span>
+              <span aria-hidden="true">·</span>
+              <span>Alvo: {exercicio.target}</span>
             </div>
           </div>
 
-          {/* VISUALIZADOR DO GIF DE BIOMECÂNICA REAL EM LOOP CONTÍNUO */}
-          <div className="relative aspect-video bg-[#ffffff] border-y border-slate-800 flex items-center justify-center overflow-hidden">
-            {/* Imagem do GIF Biomecânico */}
-            {!erroFatal ? (
+          {/* Visualizador do GIF em Loop Contínuo (Zero Spinners) */}
+          <div className="relative aspect-video bg-white border-y border-zinc-800 flex items-center justify-center overflow-hidden">
+            {!erroFatal && urlAtiva ? (
               <img
                 key={urlAtiva}
                 src={urlAtiva}
-                alt={`Exercício em loop biomecânico: ${exercicio.name}`}
-                className="w-full h-full object-contain p-1.5 transition-opacity duration-300"
+                alt={`Execução: ${exercicio.name}`}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain p-2"
                 loading="eager"
                 decoding="async"
-                ref={(img) => {
-                  if (img && img.complete && img.naturalWidth > 0) {
-                    setCarregando(false);
-                  }
+                onLoad={() => {
+                  carregouRef.current = true;
                 }}
-                onLoad={() => setCarregando(false)}
                 onError={handleTratarErroImagem}
               />
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-slate-900 text-slate-200">
-                <p className="text-xs font-bold text-slate-300 mb-1">Conexão lenta detectada no dispositivo</p>
-                <p className="text-[11px] text-slate-400 mb-3 max-w-xs">
-                  Alvo: {exercicio.target} ({exercicio.seriesReps || '2 séries × 8-12 reps'})
+              <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-zinc-900 text-zinc-200">
+                <p className="text-sm font-semibold text-zinc-300 mb-1">
+                  Demonstração indisponível no momento
                 </p>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => {
-                      setErroFatal(false);
-                      setCarregando(true);
-                      setTentativaFallback(0);
-                      const fontes = obterFontesDisponiveis();
-                      setUrlAtiva(fontes[0] || exercicio.remoteUrl || exercicio.gifUrl || '');
-                    }}
-                    className="flex items-center gap-1.5 bg-emerald-500 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer hover:bg-emerald-400 shadow-md"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Recarregar GIF</span>
-                  </button>
-                  {exercicio.remoteUrl && (
-                    <button
-                      onClick={() => {
-                        setErroFatal(false);
-                        setUrlAtiva(exercicio.remoteUrl || '');
-                      }}
-                      className="text-xs text-emerald-400 hover:text-emerald-300 underline font-semibold cursor-pointer"
-                    >
-                      Fonte CDN
-                    </button>
-                  )}
-                </div>
+                <p className="text-xs text-zinc-400 mb-3">
+                  Alvo: {exercicio.target} ({exercicio.seriesReps || '3 séries × 10-12 reps'})
+                </p>
+                <button
+                  onClick={() => {
+                    setErroFatal(false);
+                    setTentativaFallback(0);
+                    const fontes = obterFontesDisponiveis();
+                    setUrlAtiva(fontes[0] || '');
+                  }}
+                  className="flex items-center gap-1.5 bg-emerald-500 text-zinc-950 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer hover:bg-emerald-400"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Recarregar GIF</span>
+                </button>
               </div>
             )}
 
-            {/* Badges Flutuantes Não-Bloqueantes */}
-            <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 bg-black/75 backdrop-blur-md px-2 py-0.5 rounded-full text-[10px] text-emerald-400 font-bold border border-emerald-500/30 shadow-md pointer-events-none">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span>Loop Ativo</span>
-            </div>
-
             <button
               onClick={() => setModalZoomAberto(true)}
-              className="absolute top-2.5 right-2.5 bg-black/75 hover:bg-black text-white p-1.5 rounded-xl backdrop-blur-md transition border border-white/20 cursor-pointer shadow-md"
-              title="Expandir GIF Biomecânico"
+              className="absolute top-2.5 right-2.5 min-h-[40px] min-w-[40px] flex items-center justify-center bg-zinc-950/80 hover:bg-zinc-950 text-white rounded-xl transition border border-white/15 cursor-pointer"
+              title="Expandir Demonstração"
             >
-              <Maximize2 className="w-3.5 h-3.5 text-slate-200" />
+              <Maximize2 className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Dicas Técnicas de Execução */}
           {exercicio.dicas && (
-            <div className="px-4 py-2 bg-slate-900/60 border-b border-slate-800/80 text-[11px] text-slate-300 flex items-start gap-1.5">
-              <Info className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0 mt-0.5" />
+            <div className="px-4 sm:px-5 py-3 bg-zinc-950/50 border-b border-zinc-800/80 text-sm text-zinc-300 flex items-start gap-2 leading-relaxed">
+              <Info className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
               <span>{exercicio.dicas}</span>
             </div>
           )}
         </div>
 
-        {/* Seção de Séries, Repetições e Cargas */}
-        <div className="p-4 bg-slate-900/40">
+        {/* Registro Rápido de Carga */}
+        <div className="p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-              <Dumbbell className="w-3.5 h-3.5 text-emerald-400" />
-              Histórico ({historico.length} séries registradas)
+            <span className="text-sm font-medium text-zinc-300 flex items-center gap-1.5 font-mono tabular-nums">
+              <Dumbbell className="w-4 h-4 text-emerald-400" />
+              {historico.length} {historico.length === 1 ? 'série salva' : 'séries salvas'}
             </span>
 
             <button
               onClick={() => setMostrarLog(!mostrarLog)}
-              className="text-xs font-bold text-emerald-400 hover:text-emerald-300 transition cursor-pointer"
+              className="min-h-[40px] px-2 text-sm font-bold text-emerald-400 hover:text-emerald-300 transition cursor-pointer"
             >
-              {mostrarLog ? 'Fechar' : '+ Registrar Série'}
+              {mostrarLog ? 'Fechar' : '+ Registrar Carga'}
             </button>
           </div>
 
-          {/* Formulário Rápido de Inserção de Carga */}
           {mostrarLog && (
             <form
               onSubmit={handleSalvarSerie}
-              className="bg-slate-900 p-3 rounded-2xl border border-slate-800 mb-3 space-y-2 shadow-inner"
+              className="bg-zinc-950 p-3 rounded-xl border border-zinc-800 mb-3 space-y-2.5"
             >
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
+                  <label className="text-[11px] font-medium text-zinc-400 block mb-1">
                     Carga (kg)
                   </label>
                   <input
@@ -306,15 +273,14 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
                     max="500"
                     value={pesoKg}
                     onChange={(e) => setPesoKg(e.target.value)}
-                    className="w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-bold"
-                    placeholder="Ex: 40"
+                    className="w-full min-h-[38px] bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 text-xs font-mono tabular-nums text-white focus:outline-none focus:border-emerald-500 font-bold"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-                    Repetições
+                  <label className="text-[11px] font-medium text-zinc-400 block mb-1">
+                    Reps
                   </label>
                   <input
                     type="number"
@@ -322,132 +288,119 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
                     max="100"
                     value={reps}
                     onChange={(e) => setReps(e.target.value)}
-                    className="w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-bold"
-                    placeholder="Ex: 10"
+                    className="w-full min-h-[38px] bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 text-xs font-mono tabular-nums text-white focus:outline-none focus:border-emerald-500 font-bold"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-                    RPE (Esforço)
+                  <label className="text-[11px] font-medium text-zinc-400 block mb-1">
+                    Esforço
                   </label>
                   <select
                     value={rpe}
                     onChange={(e) => setRpe(Number(e.target.value))}
-                    className="w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-2 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full min-h-[38px] bg-zinc-900 border border-zinc-800 rounded-lg px-2 text-xs text-white focus:outline-none focus:border-emerald-500"
                   >
-                    <option value={7}>RPE 7 (Fácil)</option>
-                    <option value={8}>RPE 8 (2 reserva)</option>
-                    <option value={9}>RPE 9 (1 reserva)</option>
-                    <option value={10}>RPE 10 (Falha)</option>
+                    <option value={7}>RPE 7</option>
+                    <option value={8}>RPE 8</option>
+                    <option value={9}>RPE 9</option>
+                    <option value={10}>RPE 10</option>
                   </select>
                 </div>
               </div>
 
               <button
                 type="submit"
-                className={`w-full py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                className={`w-full min-h-[40px] rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                   salvoSucesso
-                    ? 'bg-emerald-600 text-white shadow-md'
-                    : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-emerald-500 hover:bg-emerald-400 text-zinc-950'
                 }`}
               >
                 {salvoSucesso ? (
                   <>
-                    <Check className="w-3.5 h-3.5" /> Salvo no Celular!
+                    <Check className="w-3.5 h-3.5" /> Salvo!
                   </>
                 ) : (
                   <>
-                    <Plus className="w-3.5 h-3.5" /> Salvar Série no Diário
+                    <Plus className="w-3.5 h-3.5" /> Salvar Série
                   </>
                 )}
               </button>
             </form>
           )}
 
-          {/* Lista de Séries Feitas */}
           {historico.length > 0 ? (
-            <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+            <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1">
               {historico.map((serie, index) => (
                 <div
                   key={serie.id || index}
-                  className="flex items-center justify-between text-xs bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700/50"
+                  className="flex items-center justify-between text-xs bg-zinc-900/80 px-3 py-1.5 rounded-lg"
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="font-extrabold text-slate-400 w-4">#{index + 1}</span>
-                    <span className="font-black text-emerald-400">{serie.pesoKg} kg</span>
-                    <span className="text-slate-400">×</span>
-                    <span className="font-bold text-white">{serie.repeticoes} reps</span>
-                    {serie.rpe && (
-                      <span className="text-[10px] text-cyan-400 bg-cyan-950/60 px-1.5 py-0.2 rounded border border-cyan-800/50 font-semibold">
-                        RPE {serie.rpe}
-                      </span>
-                    )}
+                  <div className="flex items-center gap-2 font-mono tabular-nums">
+                    <span className="text-zinc-500">#{index + 1}</span>
+                    <span className="font-bold text-emerald-400">{serie.pesoKg} kg</span>
+                    <span className="text-zinc-500">×</span>
+                    <span className="font-semibold text-white">{serie.repeticoes}</span>
+                    {serie.rpe && <span className="text-zinc-400">· RPE {serie.rpe}</span>}
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] text-slate-400">
-                      {new Date(serie.dataHora).toLocaleTimeString('pt-BR', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </span>
-                    <button
-                      onClick={() => handleExcluirSerie(index)}
-                      className="text-slate-500 hover:text-rose-400 p-1 rounded transition cursor-pointer"
-                      title="Excluir série"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
-                  </div>
+                  <button
+                    onClick={() => handleExcluirSerie(index)}
+                    className="text-zinc-500 hover:text-rose-400 p-1 rounded transition cursor-pointer"
+                    title="Excluir série"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-[11px] text-slate-500 text-center py-1">
-              Nenhuma série salva hoje. Toque em "+ Registrar Série".
+            <p className="text-xs text-zinc-500">
+              Nenhuma série registrada hoje.
             </p>
           )}
         </div>
       </div>
 
-      {/* Modal Zoom Biomecânico Full-Screen */}
+      {/* Modal Zoom Full-Screen */}
       {modalZoomAberto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-md animate-fade-in">
-          <div className="bg-[#111827] border border-slate-700 w-full max-w-xl rounded-3xl p-5 shadow-2xl relative text-left">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-md">
+          <div className="bg-[#111114] border border-zinc-800 w-full max-w-xl rounded-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
               <div>
                 <h4 className="text-base font-bold text-white">{exercicio.name}</h4>
-                <p className="text-xs text-emerald-400 font-semibold">
-                  {exercicio.seriesReps || '2 séries × 8-12 repetições'} • {exercicio.target}
+                <p className="text-xs text-emerald-400 font-mono tabular-nums">
+                  {exercicio.seriesReps || '3 séries × 10-12 reps'} · {exercicio.target}
                 </p>
               </div>
               <button
                 onClick={() => setModalZoomAberto(false)}
-                className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition cursor-pointer"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center text-zinc-400 hover:text-white rounded-xl hover:bg-zinc-800 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="aspect-video bg-white rounded-2xl flex items-center justify-center overflow-hidden border border-slate-700 shadow-inner">
+            <div className="aspect-video bg-white rounded-xl flex items-center justify-center overflow-hidden border border-zinc-800">
               <img
                 src={urlAtiva}
                 alt={exercicio.name}
+                referrerPolicy="no-referrer"
                 className="w-full h-full object-contain p-2"
               />
             </div>
 
             {exercicio.dicas && (
-              <p className="text-xs text-slate-300 mt-3 bg-slate-900 p-3 rounded-xl border border-slate-800">
-                <strong className="text-cyan-400">Instrução Técnica:</strong> {exercicio.dicas}
+              <p className="text-xs text-zinc-300 bg-zinc-950 p-3 rounded-xl border border-zinc-800">
+                <strong className="text-emerald-400">Execução:</strong> {exercicio.dicas}
               </p>
             )}
 
             <button
               onClick={() => setModalZoomAberto(false)}
-              className="w-full mt-3 bg-slate-800 hover:bg-slate-700 text-white font-semibold py-2.5 rounded-xl transition text-xs cursor-pointer"
+              className="w-full min-h-[44px] bg-zinc-800 hover:bg-zinc-700 text-white font-semibold rounded-xl transition text-xs cursor-pointer"
             >
               Fechar Visualização
             </button>

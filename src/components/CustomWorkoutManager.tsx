@@ -7,11 +7,15 @@ import {
   adicionarExercicioAoTreinoParticular,
   removerExercicioDoTreinoParticular,
   moverExercicioNoTreinoParticular,
-  atualizarExercicioNoTreinoParticular,
   subscreverTreinosParticulares,
   TreinoParticular,
   ExercicioTreinoParticular,
 } from '../core/titanCustomWorkouts';
+import {
+  adicionarRegistroCardio,
+  obterCardioNaSemanaAtual,
+  subscreverOpenGym,
+} from '../core/openGymStore';
 import { BiomechanicalExerciseCard } from './BiomechanicalExerciseCard';
 import { CreateEditWorkoutModal } from './CreateEditWorkoutModal';
 import { AddExerciseToCustomWorkoutModal } from './AddExerciseToCustomWorkoutModal';
@@ -21,27 +25,25 @@ import {
   Trash2,
   Copy,
   Edit3,
-  Calendar,
-  Flame,
-  Layers,
-  Sparkles,
   ArrowUp,
   ArrowDown,
-  Clock,
   Play,
   Sliders,
-  CheckCircle2,
-  AlertCircle,
-  HelpCircle,
+  Activity,
+  Check,
 } from 'lucide-react';
 
-export const CustomWorkoutManager: React.FC = () => {
+interface Props {
+  onIniciarSessao?: (treino: TreinoParticular) => void;
+}
+
+export const CustomWorkoutManager: React.FC<Props> = ({ onIniciarSessao }) => {
   const [treinos, setTreinos] = useState<TreinoParticular[]>(obterTreinosParticulares());
   const [treinoAtivoId, setTreinoAtivoId] = useState<string>(
     treinos.length > 0 ? treinos[0].id : ''
   );
 
-  // Modo de visualização: 'treinar' (cartões com GIFs grandes e registro de cargas) ou 'organizar' (reordenar e excluir rápido)
+  // Modo de visualização: 'treinar' (cartões com GIFs e cargas) ou 'organizar' (reordenar e excluir)
   const [modoVisualizacao, setModoVisualizacao] = useState<'treinar' | 'organizar'>('treinar');
 
   // Modais
@@ -49,11 +51,15 @@ export const CustomWorkoutManager: React.FC = () => {
   const [treinoParaEditar, setTreinoParaEditar] = useState<TreinoParticular | null>(null);
   const [modalAdicionarExercicioAberto, setModalAdicionarExercicioAberto] = useState(false);
 
-  // Subscrição reativa aos treinos particulares
+  // Estado do Cardio semanal
+  const [cardioSemana, setCardioSemana] = useState<number>(obterCardioNaSemanaAtual());
+  const [modalidadeCardio, setModalidadeCardio] = useState('Bicicleta Ergométrica');
+  const [duracaoCardio, setDuracaoCardio] = useState(25);
+  const [cardioSalvoAviso, setCardioSalvoAviso] = useState(false);
+
   useEffect(() => {
     const cancelar = subscreverTreinosParticulares((novosTreinos) => {
       setTreinos(novosTreinos);
-      // Se o treino ativo foi removido ou não existe, seleciona o primeiro
       if (novosTreinos.length > 0) {
         if (!novosTreinos.some((t) => t.id === treinoAtivoId)) {
           setTreinoAtivoId(novosTreinos[0].id);
@@ -63,7 +69,14 @@ export const CustomWorkoutManager: React.FC = () => {
       }
     });
 
-    return () => cancelar();
+    const cancelarOG = subscreverOpenGym(() => {
+      setCardioSemana(obterCardioNaSemanaAtual());
+    });
+
+    return () => {
+      cancelar();
+      cancelarOG();
+    };
   }, [treinoAtivoId]);
 
   const treinoAtual = treinos.find((t) => t.id === treinoAtivoId) || treinos[0];
@@ -91,7 +104,7 @@ export const CustomWorkoutManager: React.FC = () => {
   };
 
   const handleExcluirTreino = (id: string, titulo: string) => {
-    if (window.confirm(`Tem certeza que deseja excluir o treino "${titulo}"?`)) {
+    if (window.confirm(`Deseja excluir a rotina "${titulo}"?`)) {
       excluirTreinoParticular(id);
     }
   };
@@ -118,39 +131,43 @@ export const CustomWorkoutManager: React.FC = () => {
     moverExercicioNoTreinoParticular(treinoAtual.id, exercicioId, direcao);
   };
 
-  return (
-    <div className="space-y-4">
-      {/* Barra de Notificação e Introdução */}
-      <div className="bg-gradient-to-r from-emerald-950/40 via-slate-900 to-emerald-950/30 border border-emerald-500/30 rounded-3xl p-4 sm:p-5 shadow-xl">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-                <Flame className="w-3 h-3 text-emerald-400" /> Seus Treinos Personalizados
-              </span>
-              <span className="text-xs text-slate-400">
-                {treinos.length} {treinos.length === 1 ? 'Rotina' : 'Rotinas Criadas'}
-              </span>
-            </div>
-            <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">
-              Meus Treinos Particulares com GIFs Biomecânicos
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Monte sua própria ficha (Treino A, B, C...), escolha exercícios do acervo ou crie os seus com GIFs animados em loop e registro de carga.
-            </p>
-          </div>
+  const handleRegistrarCardio = () => {
+    adicionarRegistroCardio({
+      modalidade: modalidadeCardio,
+      duracaoMin: duracaoCardio,
+      intensidade: 'Moderada (Zona 2)',
+      confortoArticular: true,
+    });
+    setCardioSalvoAviso(true);
+    setTimeout(() => setCardioSalvoAviso(false), 2000);
+  };
 
-          <button
-            onClick={handleAbrirCriar}
-            className="self-start sm:self-auto bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs px-4 py-2.5 rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 active:scale-95 whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4 stroke-[3]" />
-            <span>+ Criar Novo Treino</span>
-          </button>
+  return (
+    <div className="space-y-6">
+      {/* Cabeçalho da Divisão de Treino */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <div className="text-sm text-zinc-400">
+            OpenGym Rotinas · {treinos.length} fichas ativas · Tudo liberado
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight mt-1">
+            Treino 4 Dias & Rotinas Personalizadas
+          </h2>
+          <p className="text-sm sm:text-base text-zinc-400 mt-1 max-w-2xl">
+            Objetivo: emagrecimento, definição muscular e desenvolvimento de peitoral, ombros e braços.
+          </p>
         </div>
+
+        <button
+          onClick={handleAbrirCriar}
+          className="min-h-[44px] self-start sm:self-auto bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-700 font-semibold text-sm px-4 py-2.5 rounded-xl transition cursor-pointer flex items-center gap-2 whitespace-nowrap"
+        >
+          <Plus className="w-4 h-4 text-emerald-400" />
+          <span>Nova Rotina</span>
+        </button>
       </div>
 
-      {/* Seletor de Treinos Particulares (Scroll Horizontal em Telas Pequenas) */}
+      {/* Seletor de Dias / Fichas */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
         {treinos.map((treino) => {
           const ativo = treino.id === treinoAtual?.id;
@@ -158,89 +175,86 @@ export const CustomWorkoutManager: React.FC = () => {
             <button
               key={treino.id}
               onClick={() => setTreinoAtivoId(treino.id)}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs font-bold transition cursor-pointer border whitespace-nowrap flex-shrink-0 ${
+              className={`min-h-[46px] flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer border whitespace-nowrap flex-shrink-0 ${
                 ativo
-                  ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-lg font-black'
-                  : 'bg-slate-900/90 text-slate-300 border-slate-800 hover:border-slate-700 hover:text-white'
+                  ? 'bg-emerald-500 text-zinc-950 border-emerald-400 font-bold'
+                  : 'bg-[#111114] text-zinc-300 border-zinc-800 hover:border-zinc-700 hover:text-white'
               }`}
             >
-              <Dumbbell className={`w-3.5 h-3.5 ${ativo ? 'text-slate-950' : 'text-emerald-400'}`} />
+              <Dumbbell className={`w-4 h-4 ${ativo ? 'text-zinc-950' : 'text-emerald-400'}`} />
               <span>{treino.titulo}</span>
               <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
-                  ativo ? 'bg-slate-950/40 text-emerald-200' : 'bg-slate-800 text-slate-400'
+                className={`font-mono tabular-nums text-xs ${
+                  ativo ? 'text-zinc-900' : 'text-zinc-500'
                 }`}
               >
-                {treino.exercicios.length} mov
+                · {treino.exercicios.length}
               </span>
             </button>
           );
         })}
-
-        <button
-          onClick={handleAbrirCriar}
-          className="flex items-center gap-1 px-3 py-2 rounded-2xl text-xs font-bold text-slate-400 hover:text-white bg-slate-900 border border-dashed border-slate-700 hover:border-emerald-500/60 transition cursor-pointer whitespace-nowrap flex-shrink-0"
-        >
-          <Plus className="w-3.5 h-3.5 text-emerald-400" />
-          <span>Novo Treino</span>
-        </button>
       </div>
 
       {/* Bloco do Treino Selecionado */}
       {treinoAtual ? (
-        <div className="space-y-4">
-          {/* Cabeçalho do Treino Selecionado */}
-          <div className="bg-[#111827] border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5">
-              <div>
-                <div className="flex items-center gap-2 flex-wrap mb-1">
-                  <span className="text-[10px] font-bold uppercase text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                    {treinoAtual.foco}
-                  </span>
+        <div className="space-y-5">
+          <div className="bg-[#111114] border border-zinc-800 rounded-2xl p-5 sm:p-6 space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2 text-sm text-zinc-400 flex-wrap">
+                  <span className="text-emerald-400 font-medium">{treinoAtual.foco}</span>
                   {treinoAtual.diasSemana && treinoAtual.diasSemana.length > 0 && (
-                    <div className="flex items-center gap-1 text-[10px] text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
-                      <Calendar className="w-3 h-3 text-emerald-400" />
-                      <span>{treinoAtual.diasSemana.join(' • ')}</span>
-                    </div>
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>{treinoAtual.diasSemana.join(' / ')}</span>
+                    </>
                   )}
-                  <span className="text-[10px] text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800 flex items-center gap-1">
-                    <Clock className="w-3 h-3 text-slate-400" />
-                    <span>~{Math.max(25, treinoAtual.exercicios.length * 10)} min</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono tabular-nums">
+                    {treinoAtual.exercicios.length} exercícios
                   </span>
                 </div>
 
-                <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
                   {treinoAtual.titulo}
                 </h3>
                 {treinoAtual.descricao && (
-                  <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-                    {treinoAtual.descricao}
-                  </p>
+                  <p className="text-sm text-zinc-400 max-w-2xl">{treinoAtual.descricao}</p>
                 )}
               </div>
 
-              {/* Botões de Ação do Treino */}
-              <div className="flex items-center gap-1.5 flex-wrap">
+              {/* Ações Principais do Treino */}
+              <div className="flex items-center gap-2 flex-wrap">
+                {onIniciarSessao && treinoAtual.exercicios.length > 0 && (
+                  <button
+                    onClick={() => onIniciarSessao(treinoAtual)}
+                    className="min-h-[46px] bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm px-5 py-2.5 rounded-xl transition cursor-pointer flex items-center gap-2 whitespace-nowrap"
+                  >
+                    <Play className="w-4 h-4 fill-current" />
+                    <span>Iniciar Treino</span>
+                  </button>
+                )}
+
                 <button
                   onClick={() => setModalAdicionarExercicioAberto(true)}
-                  className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs px-3.5 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-md active:scale-95"
+                  className="min-h-[46px] bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-700 font-semibold text-sm px-4 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
                 >
-                  <Plus className="w-4 h-4 stroke-[3]" />
-                  <span>Adicionar Exercício com GIF</span>
+                  <Plus className="w-4 h-4 text-emerald-400" />
+                  <span>Adicionar Exercício</span>
                 </button>
 
                 <button
                   onClick={() => handleAbrirEditar(treinoAtual)}
-                  title="Editar Título e Foco"
-                  className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition cursor-pointer"
+                  title="Editar rotina"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 transition cursor-pointer"
                 >
                   <Edit3 className="w-4 h-4" />
                 </button>
 
                 <button
                   onClick={() => handleDuplicarTreino(treinoAtual.id)}
-                  title="Duplicar este treino"
-                  className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition cursor-pointer"
+                  title="Duplicar rotina"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 transition cursor-pointer"
                 >
                   <Copy className="w-4 h-4" />
                 </button>
@@ -248,8 +262,8 @@ export const CustomWorkoutManager: React.FC = () => {
                 {treinos.length > 1 && (
                   <button
                     onClick={() => handleExcluirTreino(treinoAtual.id, treinoAtual.titulo)}
-                    title="Excluir este treino"
-                    className="p-2 rounded-xl bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white border border-red-500/20 transition cursor-pointer"
+                    title="Excluir rotina"
+                    className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-zinc-900 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 border border-zinc-800 transition cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -257,97 +271,71 @@ export const CustomWorkoutManager: React.FC = () => {
               </div>
             </div>
 
-            {/* Alternador de Modo: Treinar com GIFs vs Organizar Ordem */}
+            {/* Alternador de Visualização */}
             {treinoAtual.exercicios.length > 0 && (
-              <div className="mt-4 pt-3.5 border-t border-slate-800/80 flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold text-slate-400">Modo de Exibição:</span>
-                  <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
-                    <button
-                      onClick={() => setModoVisualizacao('treinar')}
-                      className={`flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                        modoVisualizacao === 'treinar'
-                          ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                          : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      <Play className="w-3 h-3 fill-current" />
-                      <span>Modo Treino (GIFs em Loop)</span>
-                    </button>
-                    <button
-                      onClick={() => setModoVisualizacao('organizar')}
-                      className={`flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                        modoVisualizacao === 'organizar'
-                          ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                          : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      <Sliders className="w-3 h-3" />
-                      <span>Organizar & Ajustar</span>
-                    </button>
-                  </div>
+              <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between gap-3 flex-wrap">
+                <div className="flex items-center gap-1 p-1 bg-zinc-950 rounded-xl border border-zinc-800">
+                  <button
+                    onClick={() => setModoVisualizacao('treinar')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
+                      modoVisualizacao === 'treinar'
+                        ? 'bg-zinc-800 text-white'
+                        : 'text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    <Dumbbell className="w-3.5 h-3.5" />
+                    <span>Visualizar com GIFs</span>
+                  </button>
+                  <button
+                    onClick={() => setModoVisualizacao('organizar')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
+                      modoVisualizacao === 'organizar'
+                        ? 'bg-zinc-800 text-white'
+                        : 'text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    <Sliders className="w-3.5 h-3.5" />
+                    <span>Reordenar Lista</span>
+                  </button>
                 </div>
 
-                <div className="text-xs text-slate-400">
-                  <span className="text-emerald-400 font-bold">{treinoAtual.exercicios.length}</span> movimentos configurados
-                </div>
+                <span className="text-xs text-zinc-400 font-mono tabular-nums">
+                  {treinoAtual.exercicios.reduce((acc, e) => acc + (e.series || 0), 0)} séries totais na ficha
+                </span>
               </div>
             )}
           </div>
 
-          {/* Lista de Exercícios do Treino */}
+          {/* Lista de Exercícios */}
           {treinoAtual.exercicios.length === 0 ? (
-            <div className="bg-[#111827] border border-dashed border-slate-800 rounded-3xl p-8 sm:p-12 text-center space-y-4">
-              <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
-                <Dumbbell className="w-7 h-7" />
-              </div>
-              <div className="max-w-md mx-auto">
-                <h4 className="text-base sm:text-lg font-black text-white">
-                  Seu treino ainda não possui exercícios
-                </h4>
-                <p className="text-xs text-slate-400 mt-1">
-                  Adicione movimentos do nosso acervo com GIFs biomecânicos em loop contínuo para começar a treinar e registrar cargas.
-                </p>
-              </div>
+            <div className="bg-[#111114] border border-dashed border-zinc-800 rounded-2xl p-10 text-center space-y-4">
+              <p className="text-sm text-zinc-400">Esta rotina ainda não tem exercícios.</p>
               <button
                 onClick={() => setModalAdicionarExercicioAberto(true)}
-                className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm px-5 py-2.5 rounded-xl transition cursor-pointer inline-flex items-center gap-2 shadow-lg shadow-emerald-500/20"
+                className="min-h-[44px] bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs px-5 py-2.5 rounded-xl cursor-pointer inline-flex items-center gap-2"
               >
-                <Plus className="w-4 h-4 stroke-[3]" />
-                <span>Adicionar Primeiro Exercício com GIF</span>
+                <Plus className="w-4 h-4" />
+                <span>Adicionar Primeiro Exercício</span>
               </button>
             </div>
           ) : modoVisualizacao === 'treinar' ? (
-            /* Modo 1: Renderização com BiomechanicalExerciseCard (GIF em loop, histórico de peso e RPE) */
-            <div className="space-y-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {treinoAtual.exercicios.map((ex, idx) => (
-                <div key={ex.id} className="relative group">
-                  {/* Tag Superior com Ordem e Ações Rápidas */}
-                  <div className="flex items-center justify-between mb-1.5 px-2">
-                    <span className="text-[11px] font-black text-emerald-400 uppercase tracking-widest flex items-center gap-1.5">
-                      <span className="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 flex items-center justify-center text-[10px]">
-                        {idx + 1}
-                      </span>
-                      Exercício {idx + 1} de {treinoAtual.exercicios.length}
+                <div key={ex.id} className="space-y-1.5">
+                  <div className="flex items-center justify-between px-1 text-xs text-zinc-400">
+                    <span className="font-mono tabular-nums">
+                      Exercício {String(idx + 1).padStart(2, '0')} de{' '}
+                      {String(treinoAtual.exercicios.length).padStart(2, '0')}
                     </span>
-
-                    <div className="flex items-center gap-1">
-                      {ex.anotacoesPessoais && (
-                        <span className="text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full truncate max-w-[180px] sm:max-w-xs">
-                          📝 {ex.anotacoesPessoais}
-                        </span>
-                      )}
-                      <button
-                        onClick={() => handleRemoverExercicio(ex.id)}
-                        title="Remover deste treino"
-                        className="text-slate-500 hover:text-red-400 p-1 rounded-lg transition"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => handleRemoverExercicio(ex.id)}
+                      className="text-zinc-500 hover:text-rose-400 p-1 transition cursor-pointer"
+                      title="Remover exercício da rotina"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
 
-                  {/* Componente Biomecânico de Alta Fidelidade com GIF */}
                   <BiomechanicalExerciseCard
                     exercicio={{
                       id: ex.exerciseId || ex.id,
@@ -362,94 +350,155 @@ export const CustomWorkoutManager: React.FC = () => {
                       reps: ex.reps,
                       seriesReps: ex.seriesReps,
                       dicas: ex.dicas,
-                      nivel: ex.nivel || 'Particular',
+                      nivel: ex.nivel || 'OpenGym',
                     }}
                   />
                 </div>
               ))}
             </div>
           ) : (
-            /* Modo 2: Organização rápida (Mover para Cima / Baixo, Ajustar Séries/Reps) */
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {treinoAtual.exercicios.map((ex, idx) => (
                 <div
                   key={ex.id}
-                  className="bg-[#111827] border border-slate-800 rounded-2xl p-3 sm:p-4 flex items-center justify-between gap-3 shadow-md"
+                  className="bg-[#111114] border border-zinc-800 rounded-2xl p-3.5 flex items-center justify-between gap-3"
                 >
-                  {/* Ordem e Botões de Subir / Descer */}
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div className="flex flex-col gap-1">
                       <button
                         disabled={idx === 0}
                         onClick={() => handleMoverExercicio(ex.id, 'cima')}
-                        className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300 flex items-center justify-center cursor-pointer transition"
+                        className="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 disabled:opacity-30 text-zinc-300 flex items-center justify-center cursor-pointer"
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
                       </button>
                       <button
                         disabled={idx === treinoAtual.exercicios.length - 1}
                         onClick={() => handleMoverExercicio(ex.id, 'baixo')}
-                        className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300 flex items-center justify-center cursor-pointer transition"
+                        className="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 disabled:opacity-30 text-zinc-300 flex items-center justify-center cursor-pointer"
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
-                    {/* GIF Miniatura */}
-                    <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-950 border border-slate-700 flex-shrink-0">
+                    <div className="w-14 h-14 rounded-xl overflow-hidden bg-white border border-zinc-800 flex-shrink-0">
                       <img
-                        src={ex.gifUrl || ex.remoteUrl || ex.backupUrl}
+                        src={ex.backupUrl || ex.gifUrl || ex.remoteUrl}
                         alt={ex.name}
-                        className="w-full h-full object-cover"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-contain"
                       />
                     </div>
 
-                    {/* Título e Músculo */}
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded border border-emerald-500/20 uppercase">
-                          {ex.bodyPart}
-                        </span>
-                        <span className="text-[10px] text-slate-400 bg-slate-800 px-1.5 py-0.2 rounded border border-slate-700">
-                          {ex.equipment}
-                        </span>
+                      <div className="text-xs text-zinc-400">
+                        <span className="capitalize">{ex.bodyPart}</span>
+                        <span aria-hidden="true"> · </span>
+                        <span className="capitalize">{ex.equipment}</span>
                       </div>
-                      <h4 className="text-xs sm:text-sm font-bold text-white truncate mt-0.5">
+                      <h4 className="text-sm font-bold text-white truncate">
                         {idx + 1}. {ex.name}
                       </h4>
-                      <p className="text-[11px] text-slate-400 truncate">
-                        {ex.seriesReps} {ex.cargaInicialKg ? `• Carga inicial: ${ex.cargaInicialKg}kg` : ''}
+                      <p className="text-xs font-mono tabular-nums text-emerald-400">
+                        {ex.seriesReps}
                       </p>
                     </div>
                   </div>
 
-                  {/* Ação de Excluir da Rotina */}
-                  <div className="flex-shrink-0">
-                    <button
-                      onClick={() => handleRemoverExercicio(ex.id)}
-                      className="p-2 rounded-xl bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white border border-red-500/20 transition cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                  <button
+                    onClick={() => handleRemoverExercicio(ex.id)}
+                    className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl bg-zinc-900 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 border border-zinc-800 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
               ))}
             </div>
           )}
         </div>
       ) : (
-        <div className="bg-[#111827] border border-slate-800 rounded-3xl p-10 text-center space-y-4">
-          <p className="text-sm text-slate-400">Nenhum treino particular encontrado.</p>
+        <div className="bg-[#111114] border border-zinc-800 rounded-2xl p-10 text-center space-y-4">
+          <p className="text-sm text-zinc-400">Nenhuma rotina encontrada.</p>
           <button
             onClick={handleAbrirCriar}
-            className="bg-emerald-500 text-slate-950 font-black text-xs px-4 py-2.5 rounded-xl cursor-pointer"
+            className="bg-emerald-500 text-zinc-950 font-bold text-xs px-4 py-2.5 rounded-xl cursor-pointer"
           >
-            Criar Treino Particular
+            Criar Rotina
           </button>
         </div>
       )}
 
-      {/* Modal para Criar ou Editar Treino */}
+      {/* Protocolo CARDIO do Treino 4 Dias */}
+      <section className="bg-[#111114] border border-zinc-800 rounded-2xl p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 text-xs text-zinc-400">
+              <Activity className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Protocolo Cardio Semanal</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums text-emerald-400 font-semibold">
+                {cardioSemana} / 4 sessões nesta semana
+              </span>
+            </div>
+            <h3 className="text-base font-bold text-white mt-1">
+              Cardio Moderado Sem Dor nos Pés ou Joelhos
+            </h3>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              20 a 30 minutos, de 3 a 4 vezes por semana, em intensidade moderada e baixo impacto articular.
+            </p>
+          </div>
+        </div>
+
+        {/* Barra de progresso semanal */}
+        <div className="w-full h-2 bg-zinc-900 rounded-full overflow-hidden">
+          <div
+            className="h-full bg-emerald-500 transition-all duration-300"
+            style={{ width: `${Math.min(100, (cardioSemana / 4) * 100)}%` }}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <select
+            value={modalidadeCardio}
+            onChange={(e) => setModalidadeCardio(e.target.value)}
+            className="min-h-[44px] bg-zinc-950 border border-zinc-800 rounded-xl px-3 text-xs text-white focus:outline-none focus:border-emerald-500"
+          >
+            <option value="Bicicleta Ergométrica">Bicicleta Ergométrica (Zero Impacto)</option>
+            <option value="Elíptico / Transport">Elíptico / Transport (Baixo Impacto)</option>
+            <option value="Caminhada Leve na Esteira">Caminhada Leve sem Dor</option>
+            <option value="Remo Indoor">Remo Indoor (Ergômetro)</option>
+          </select>
+
+          <select
+            value={duracaoCardio}
+            onChange={(e) => setDuracaoCardio(Number(e.target.value))}
+            className="min-h-[44px] bg-zinc-950 border border-zinc-800 rounded-xl px-3 text-xs font-mono tabular-nums text-white focus:outline-none focus:border-emerald-500"
+          >
+            <option value={20}>20 minutos · Moderado</option>
+            <option value={25}>25 minutos · Moderado</option>
+            <option value={30}>30 minutos · Moderado</option>
+          </select>
+
+          <button
+            onClick={handleRegistrarCardio}
+            className="min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition"
+          >
+            {cardioSalvoAviso ? (
+              <>
+                <Check className="w-4 h-4" />
+                <span>Cardio Registrado!</span>
+              </>
+            ) : (
+              <>
+                <Plus className="w-4 h-4" />
+                <span>Registrar Cardio ({duracaoCardio} min)</span>
+              </>
+            )}
+          </button>
+        </div>
+      </section>
+
+      {/* Modais */}
       {modalCriarEditarAberto && (
         <CreateEditWorkoutModal
           treinoParaEditar={treinoParaEditar}
@@ -458,7 +507,6 @@ export const CustomWorkoutManager: React.FC = () => {
         />
       )}
 
-      {/* Modal para Adicionar Exercício com GIF ao Treino Atual */}
       {modalAdicionarExercicioAberto && treinoAtual && (
         <AddExerciseToCustomWorkoutModal
           treinoTitulo={treinoAtual.titulo}
