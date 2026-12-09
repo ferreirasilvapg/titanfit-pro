@@ -13,6 +13,7 @@ import {
   Pause,
   Check,
   Plus,
+  Minus,
   Trash2,
   Timer,
   Eye,
@@ -151,7 +152,6 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
       setGifUrlsAtivas((prev) => ({ ...prev, [ex.exerciseId]: inicial }));
       gifLoadedRef.current[ex.exerciseId] = false;
 
-      // Se a URL for CDN externa e não carregar em 2.5s, alterna automaticamente para o GIF local
       if (inicial.startsWith('http') && ex.backupUrl && ex.backupUrl !== inicial) {
         setTimeout(() => {
           if (!gifLoadedRef.current[ex.exerciseId]) {
@@ -180,13 +180,23 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
       ex.series = series;
       copia[exIdx] = ex;
 
-      // Quando marcar série como concluída, dispara o cronômetro de descanso automaticamente
       if (campo === 'concluida' && valor === true) {
         iniciarDescanso(descansoPadraoSeg);
       }
 
       return copia;
     });
+  };
+
+  const ajustarValorSerie = (
+    exIdx: number,
+    serieIdx: number,
+    campo: 'pesoKg' | 'reps',
+    delta: number
+  ) => {
+    const atual = Number(exercicios[exIdx].series[serieIdx][campo]) || 0;
+    const novo = Math.max(0, Math.round((atual + delta) * 10) / 10);
+    atualizarSerie(exIdx, serieIdx, campo, novo);
   };
 
   const alternarTipoSerie = (exIdx: number, serieIdx: number) => {
@@ -233,7 +243,6 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
     });
   };
 
-  // Totais ao vivo
   let volumeTotalKg = 0;
   let seriesConcluidas = 0;
   let totalSeries = 0;
@@ -251,7 +260,6 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
   const handleFinalizarTreino = () => {
     const dataFim = new Date().toISOString();
 
-    // Se o usuário não marcou nenhuma série manualmente, salva mesmo assim se confirmar, ou marca as preenchidas
     salvarSessaoConcluida({
       treinoId: treino.id,
       titulo: treino.titulo,
@@ -264,7 +272,6 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
       notas: notasSessao.trim() || undefined,
     });
 
-    // Sincroniza cada série concluída no histórico de cargas por exercício (para o PR dos cards)
     exercicios.forEach((ex) => {
       ex.series.forEach((sr) => {
         if (sr.concluida && sr.pesoKg > 0 && sr.reps > 0) {
@@ -281,12 +288,12 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#09090b] text-zinc-100 flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-[#0B0E14] text-slate-100 flex flex-col overflow-hidden">
       {/* Cabeçalho Fixo da Sessão Ativa */}
-      <header className="border-b border-zinc-800 bg-[#111114] px-4 py-3 flex items-center justify-between gap-3 flex-shrink-0">
+      <header className="border-b border-[#1E2638] bg-[#131823] px-4 py-3 flex items-center justify-between gap-3 flex-shrink-0">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-xs text-zinc-400">
-            <span className="font-mono tabular-nums text-emerald-400 font-semibold">
+          <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-400">
+            <span className="font-mono tabular-nums text-[#3B82F6] font-bold">
               {formatarCronometro(segundosDecorridos)}
             </span>
             <span aria-hidden="true">·</span>
@@ -294,30 +301,30 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
               {seriesConcluidas}/{totalSeries} séries
             </span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">{Math.round(volumeTotalKg)} kg vol</span>
+            <span className="font-mono tabular-nums">{Math.round(volumeTotalKg)} kg</span>
           </div>
-          <h2 className="text-sm sm:text-base font-bold text-white truncate">{treino.titulo}</h2>
+          <h2 className="text-base sm:text-lg font-bold text-white truncate">{treino.titulo}</h2>
         </div>
 
         <div className="flex items-center gap-2 flex-shrink-0">
           <button
             onClick={() => setPausado((p) => !p)}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 cursor-pointer transition"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-[#0B0E14] border border-[#1E2638] hover:border-[#3B82F6] text-slate-300 cursor-pointer transition"
             title={pausado ? 'Retomar cronômetro' : 'Pausar cronômetro'}
           >
-            {pausado ? <Play className="w-4 h-4 text-emerald-400" /> : <Pause className="w-4 h-4" />}
+            {pausado ? <Play className="w-4 h-4 text-[#3B82F6]" /> : <Pause className="w-4 h-4" />}
           </button>
 
           <button
             onClick={handleFinalizarTreino}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs sm:text-sm transition cursor-pointer whitespace-nowrap"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#3B82F6] text-white font-bold text-sm transition cursor-pointer whitespace-nowrap"
           >
             Finalizar Treino
           </button>
 
           <button
             onClick={() => setConfirmarDescartar(true)}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-zinc-900 border border-zinc-800 hover:border-rose-500/50 text-zinc-400 hover:text-rose-400 cursor-pointer transition"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-[#0B0E14] border border-[#1E2638] hover:border-rose-500/50 text-slate-400 hover:text-rose-400 cursor-pointer transition"
             title="Sair sem salvar"
           >
             <X className="w-4 h-4" />
@@ -325,14 +332,14 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
         </div>
       </header>
 
-      {/* Barra de Cronômetro de Descanso (Estilo OpenGym / Strong) */}
-      <div className="border-b border-zinc-800 bg-[#111114]/70 px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap flex-shrink-0">
+      {/* Barra de Cronômetro de Descanso */}
+      <div className="border-b border-[#1E2638] bg-[#131823]/80 px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap flex-shrink-0">
         <div className="flex items-center gap-2.5">
-          <Timer className={`w-4 h-4 ${descansoAtivo ? 'text-emerald-400' : 'text-zinc-400'}`} />
-          <span className="text-xs font-medium text-zinc-300">Descanso:</span>
+          <Timer className={`w-4 h-4 ${descansoAtivo ? 'text-[#3B82F6]' : 'text-slate-400'}`} />
+          <span className="text-sm font-medium text-slate-300">Descanso:</span>
           <span
-            className={`font-mono tabular-nums text-sm font-bold ${
-              descansoAtivo ? 'text-emerald-400' : 'text-zinc-400'
+            className={`font-mono tabular-nums text-base font-bold ${
+              descansoAtivo ? 'text-[#3B82F6]' : 'text-slate-400'
             }`}
           >
             {descansoAtivo ? formatarCronometro(descansoRestante) : `${descansoPadraoSeg}s padrão`}
@@ -347,10 +354,10 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
                 setDescansoPadraoSeg(tempo);
                 iniciarDescanso(tempo);
               }}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-mono tabular-nums font-semibold transition cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-mono tabular-nums font-semibold transition cursor-pointer ${
                 descansoPadraoSeg === tempo
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                  : 'bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white'
+                  ? 'bg-[#2563EB] text-white border border-[#3B82F6]'
+                  : 'bg-[#0B0E14] text-slate-400 border border-[#1E2638] hover:text-white'
               }`}
             >
               {tempo}s
@@ -361,7 +368,7 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
             <>
               <button
                 onClick={() => setDescansoRestante((r) => r + 15)}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-mono bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white cursor-pointer"
+                className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-mono bg-[#0B0E14] border border-[#1E2638] text-slate-200 hover:text-white cursor-pointer"
               >
                 +15s
               </button>
@@ -370,7 +377,7 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
                   setDescansoAtivo(false);
                   setDescansoRestante(0);
                 }}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-800 text-zinc-300 hover:text-white cursor-pointer"
+                className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-[#1E2638] text-slate-200 hover:text-white cursor-pointer"
               >
                 Pular
               </button>
@@ -393,13 +400,13 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
           return (
             <section
               key={ex.exerciseId + '_' + exIdx}
-              className="bg-[#111114] border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-4"
+              className="bg-[#131823] border border-[#1E2638] rounded-2xl p-4 sm:p-5 space-y-4"
             >
               {/* Título do Exercício + Toggle GIF */}
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-xs text-zinc-400 mb-1">
-                    <span className="font-mono tabular-nums text-emerald-400 font-semibold">
+                  <div className="flex items-center gap-2 text-sm text-slate-400 mb-1 flex-wrap">
+                    <span className="font-mono tabular-nums text-[#3B82F6] font-bold">
                       {String(exIdx + 1).padStart(2, '0')}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -409,12 +416,12 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
                     <span aria-hidden="true">·</span>
                     <span>Alvo: {ex.seriesAlvo}</span>
                   </div>
-                  <h3 className="text-base sm:text-lg font-bold text-white leading-snug">
+                  <h3 className="text-lg sm:text-xl font-bold text-white leading-snug">
                     {ex.name}
                   </h3>
                   {melhor1RM > 0 && (
-                    <div className="flex items-center gap-1.5 text-xs text-emerald-400 mt-1 font-mono tabular-nums">
-                      <Trophy className="w-3.5 h-3.5" />
+                    <div className="flex items-center gap-1.5 text-sm text-[#3B82F6] mt-1 font-mono tabular-nums font-semibold">
+                      <Trophy className="w-4 h-4" />
                       <span>1RM estimado hoje: {melhor1RM} kg</span>
                     </div>
                   )}
@@ -422,16 +429,16 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
 
                 <button
                   onClick={() => toggleGifExercicio(ex)}
-                  className="min-h-[40px] px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-xs font-medium text-zinc-200 flex items-center gap-1.5 cursor-pointer flex-shrink-0 whitespace-nowrap"
+                  className="min-h-[42px] px-3.5 py-1.5 rounded-xl bg-[#0B0E14] border border-[#1E2638] hover:border-[#3B82F6] text-sm font-semibold text-slate-200 flex items-center gap-1.5 cursor-pointer flex-shrink-0 whitespace-nowrap"
                 >
-                  {gifAberto ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  {gifAberto ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   <span>{gifAberto ? 'Ocultar GIF' : 'Ver GIF'}</span>
                 </button>
               </div>
 
               {/* Visualizador GIF sob demanda com fallback local garantido */}
               {gifAberto && urlGif && (
-                <div className="aspect-video max-h-60 w-full bg-white rounded-xl overflow-hidden flex items-center justify-center border border-zinc-800 relative">
+                <div className="aspect-video max-h-60 w-full bg-white rounded-xl overflow-hidden flex items-center justify-center border border-[#1E2638] relative">
                   <img
                     src={urlGif}
                     alt={ex.name}
@@ -457,25 +464,17 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
                           [ex.exerciseId]: ex.backupUrl || '',
                         }))
                       }
-                      className="absolute bottom-2 right-2 bg-zinc-900/90 text-zinc-200 px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1 border border-zinc-700 cursor-pointer"
+                      className="absolute bottom-2 right-2 bg-[#0B0E14]/90 text-slate-200 px-2.5 py-1 rounded-lg text-xs flex items-center gap-1 border border-[#1E2638] cursor-pointer"
                     >
-                      <RotateCcw className="w-3 h-3" />
+                      <RotateCcw className="w-3.5 h-3.5" />
                       <span>GIF Local</span>
                     </button>
                   )}
                 </div>
               )}
 
-              {/* Tabela de Séries (Estilo OpenGym) */}
-              <div className="space-y-2">
-                <div className="grid grid-cols-12 gap-2 px-2 text-[11px] font-medium text-zinc-400">
-                  <div className="col-span-2">Série</div>
-                  <div className="col-span-3">Anterior</div>
-                  <div className="col-span-3 text-center">kg</div>
-                  <div className="col-span-2 text-center">Reps</div>
-                  <div className="col-span-2 text-right">Feito</div>
-                </div>
-
+              {/* Tabela de Séries com botões rápidos -/+ estilo Gym WP */}
+              <div className="space-y-2.5">
                 {ex.series.map((sr, sIdx) => {
                   const ant = anteriores[sIdx];
                   const labelTipo =
@@ -484,74 +483,130 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
                   return (
                     <div
                       key={sr.id}
-                      className={`grid grid-cols-12 gap-2 items-center px-2 py-2 rounded-xl transition ${
-                        sr.concluida ? 'bg-emerald-500/10' : 'bg-zinc-900/60'
+                      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl border transition ${
+                        sr.concluida
+                          ? 'bg-[#10B981]/12 border-[#10B981]/40'
+                          : 'bg-[#0B0E14] border-[#1E2638]'
                       }`}
                     >
-                      <div className="col-span-2 flex items-center gap-1">
-                        <button
-                          onClick={() => alternarTipoSerie(exIdx, sIdx)}
-                          title="Toque para alternar: Normal / Aquecimento (A) / Drop-set (D)"
-                          className={`min-h-[38px] min-w-[36px] rounded-lg text-xs font-mono font-bold cursor-pointer transition ${
-                            sr.tipo === 'aquecimento'
-                              ? 'bg-amber-500/20 text-amber-300'
-                              : sr.tipo === 'drop'
-                              ? 'bg-cyan-500/20 text-cyan-300'
-                              : 'bg-zinc-800 text-zinc-300'
-                          }`}
-                        >
-                          {labelTipo}
-                        </button>
-                      </div>
+                      {/* Linha Superior / Esquerda: Série + Anterior */}
+                      <div className="flex items-center justify-between sm:justify-start gap-3">
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => alternarTipoSerie(exIdx, sIdx)}
+                            title="Toque para alternar: Normal / Aquecimento (A) / Drop-set (D)"
+                            className={`min-h-[40px] min-w-[40px] rounded-lg text-sm font-mono font-bold cursor-pointer transition ${
+                              sr.tipo === 'aquecimento'
+                                ? 'bg-amber-500/20 text-amber-300'
+                                : sr.tipo === 'drop'
+                                ? 'bg-blue-500/20 text-blue-300'
+                                : 'bg-[#131823] text-slate-200 border border-[#1E2638]'
+                            }`}
+                          >
+                            {labelTipo}
+                          </button>
+                          <div className="text-xs sm:text-sm font-mono tabular-nums text-slate-400">
+                            {ant ? `Anterior: ${ant.pesoKg}kg × ${ant.reps}` : 'Sem registro anterior'}
+                          </div>
+                        </div>
 
-                      <div className="col-span-3 text-xs font-mono tabular-nums text-zinc-400 truncate">
-                        {ant ? `${ant.pesoKg}kg × ${ant.reps}` : '—'}
-                      </div>
-
-                      <div className="col-span-3">
-                        <input
-                          type="number"
-                          step="0.5"
-                          min="0"
-                          value={sr.pesoKg}
-                          onChange={(e) =>
-                            atualizarSerie(exIdx, sIdx, 'pesoKg', parseFloat(e.target.value) || 0)
-                          }
-                          className="w-full min-h-[40px] bg-zinc-950 border border-zinc-800 focus:border-emerald-500 rounded-lg px-2 text-center text-sm font-mono tabular-nums font-semibold text-white focus:outline-none"
-                        />
-                      </div>
-
-                      <div className="col-span-2">
-                        <input
-                          type="number"
-                          min="0"
-                          value={sr.reps}
-                          onChange={(e) =>
-                            atualizarSerie(exIdx, sIdx, 'reps', parseInt(e.target.value, 10) || 0)
-                          }
-                          className="w-full min-h-[40px] bg-zinc-950 border border-zinc-800 focus:border-emerald-500 rounded-lg px-1 text-center text-sm font-mono tabular-nums font-semibold text-white focus:outline-none"
-                        />
-                      </div>
-
-                      <div className="col-span-2 flex items-center justify-end gap-1">
-                        <button
-                          onClick={() => atualizarSerie(exIdx, sIdx, 'concluida', !sr.concluida)}
-                          className={`min-h-[40px] min-w-[40px] rounded-lg flex items-center justify-center transition cursor-pointer ${
-                            sr.concluida
-                              ? 'bg-emerald-500 text-zinc-950'
-                              : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-400'
-                          }`}
-                          title="Marcar série concluída"
-                        >
-                          <Check className="w-4 h-4 stroke-[2.5]" />
-                        </button>
                         {ex.series.length > 1 && (
                           <button
                             onClick={() => removerSerie(exIdx, sIdx)}
-                            className="p-1.5 text-zinc-500 hover:text-rose-400 cursor-pointer"
+                            className="sm:hidden p-2 text-slate-500 hover:text-rose-400 cursor-pointer"
                             title="Remover série"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Controles rápidos de Carga, Reps e Check */}
+                      <div className="flex items-center justify-between sm:justify-end gap-2 flex-wrap">
+                        {/* Carga kg (- 2.5 / input / + 2.5) */}
+                        <div className="flex items-center bg-[#131823] border border-[#1E2638] rounded-xl overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => ajustarValorSerie(exIdx, sIdx, 'pesoKg', -2.5)}
+                            className="min-h-[42px] px-2.5 text-slate-400 hover:text-white hover:bg-[#1E2638] cursor-pointer"
+                            title="-2.5 kg"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <div className="flex items-center px-1">
+                            <input
+                              type="number"
+                              step="0.5"
+                              min="0"
+                              value={sr.pesoKg}
+                              onChange={(e) =>
+                                atualizarSerie(exIdx, sIdx, 'pesoKg', parseFloat(e.target.value) || 0)
+                              }
+                              className="w-14 min-h-[42px] bg-transparent text-center text-sm sm:text-base font-mono tabular-nums font-bold text-white focus:outline-none"
+                            />
+                            <span className="text-xs text-slate-400 pr-1.5">kg</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => ajustarValorSerie(exIdx, sIdx, 'pesoKg', 2.5)}
+                            className="min-h-[42px] px-2.5 text-slate-400 hover:text-white hover:bg-[#1E2638] cursor-pointer"
+                            title="+2.5 kg"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        {/* Reps (- 1 / input / + 1) */}
+                        <div className="flex items-center bg-[#131823] border border-[#1E2638] rounded-xl overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => ajustarValorSerie(exIdx, sIdx, 'reps', -1)}
+                            className="min-h-[42px] px-2.5 text-slate-400 hover:text-white hover:bg-[#1E2638] cursor-pointer"
+                            title="-1 rep"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <div className="flex items-center px-1">
+                            <input
+                              type="number"
+                              min="0"
+                              value={sr.reps}
+                              onChange={(e) =>
+                                atualizarSerie(exIdx, sIdx, 'reps', parseInt(e.target.value, 10) || 0)
+                              }
+                              className="w-11 min-h-[42px] bg-transparent text-center text-sm sm:text-base font-mono tabular-nums font-bold text-white focus:outline-none"
+                            />
+                            <span className="text-xs text-slate-400 pr-1.5">rp</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => ajustarValorSerie(exIdx, sIdx, 'reps', 1)}
+                            className="min-h-[42px] px-2.5 text-slate-400 hover:text-white hover:bg-[#1E2638] cursor-pointer"
+                            title="+1 rep"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        <button
+                          onClick={() => atualizarSerie(exIdx, sIdx, 'concluida', !sr.concluida)}
+                          className={`min-h-[42px] min-w-[46px] px-3 rounded-xl flex items-center justify-center transition cursor-pointer ${
+                            sr.concluida
+                              ? 'bg-[#10B981] text-slate-950 font-bold'
+                              : 'bg-[#2563EB]/20 hover:bg-[#2563EB] text-blue-300 hover:text-white border border-[#3B82F6]/40'
+                          }`}
+                          title="Marcar série concluída"
+                        >
+                          <Check className="w-5 h-5 stroke-[2.5]" />
+                        </button>
+
+                        {ex.series.length > 1 && (
+                          <button
+                            onClick={() => removerSerie(exIdx, sIdx)}
+                            className="hidden sm:flex p-2 text-slate-500 hover:text-rose-400 cursor-pointer"
+                            title="Remover série"
+                          >
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         )}
                       </div>
@@ -561,9 +616,9 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
 
                 <button
                   onClick={() => adicionarSerie(exIdx)}
-                  className="w-full min-h-[40px] py-2 rounded-xl border border-dashed border-zinc-800 hover:border-zinc-700 text-xs font-medium text-zinc-400 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer transition"
+                  className="w-full min-h-[44px] py-2 rounded-xl border border-dashed border-[#1E2638] hover:border-[#3B82F6] text-sm font-medium text-slate-400 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer transition"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-4 h-4" />
                   <span>Adicionar Série</span>
                 </button>
               </div>
@@ -572,8 +627,8 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
         })}
 
         {/* Notas da Sessão */}
-        <div className="bg-[#111114] border border-zinc-800 rounded-2xl p-4">
-          <label className="block text-xs font-medium text-zinc-400 mb-2">
+        <div className="bg-[#131823] border border-[#1E2638] rounded-2xl p-4 sm:p-5">
+          <label className="block text-sm font-medium text-slate-300 mb-2">
             Anotações do Treino (opcional)
           </label>
           <textarea
@@ -581,7 +636,7 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
             value={notasSessao}
             onChange={(e) => setNotasSessao(e.target.value)}
             placeholder="Como sentiu as cargas, articulações ou energia hoje..."
-            className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
+            className="w-full bg-[#0B0E14] border border-[#1E2638] rounded-xl p-3 text-sm sm:text-base text-white placeholder-slate-500 focus:outline-none focus:border-[#3B82F6]"
           />
         </div>
       </div>
@@ -589,21 +644,21 @@ export const ActiveWorkoutSession: React.FC<Props> = ({ treino, onFechar, onFina
       {/* Modal de confirmação para sair sem salvar */}
       {confirmarDescartar && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#111114] border border-zinc-800 rounded-2xl p-5 max-w-sm w-full space-y-4">
-            <h3 className="text-base font-bold text-white">Descartar sessão atual?</h3>
-            <p className="text-xs text-zinc-400">
-              Você pode finalizar para salvar as séries registradas no seu histórico ou descartar esta sessão.
+          <div className="bg-[#131823] border border-[#1E2638] rounded-2xl p-5 max-w-sm w-full space-y-4">
+            <h3 className="text-lg font-bold text-white">Descartar sessão atual?</h3>
+            <p className="text-sm text-slate-400">
+              Você pode finalizar para salvar as séries registradas nos seus gráficos ou descartar esta sessão.
             </p>
             <div className="flex items-center gap-2 justify-end">
               <button
                 onClick={() => setConfirmarDescartar(false)}
-                className="px-4 py-2 rounded-xl bg-zinc-800 text-zinc-200 text-xs font-semibold cursor-pointer"
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#1E2638] text-slate-200 text-sm font-semibold cursor-pointer"
               >
                 Continuar Treinando
               </button>
               <button
                 onClick={onFechar}
-                className="px-4 py-2 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-semibold cursor-pointer"
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 text-sm font-semibold cursor-pointer"
               >
                 Descartar
               </button>

@@ -276,6 +276,191 @@ export function salvarMetaPesoCorporal(pesoKg: number): void {
   notificar();
 }
 
+const KEY_HEIGHT_CM = 'gymwp_height_cm_v1';
+
+export function obterAlturaCm(): number {
+  if (typeof window === 'undefined') return 175;
+  const val = localStorage.getItem(KEY_HEIGHT_CM);
+  const parsed = val ? parseFloat(val) : 175;
+  return parsed > 100 && parsed < 240 ? parsed : 175;
+}
+
+export function salvarAlturaCm(alturaCm: number): void {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(KEY_HEIGHT_CM, String(alturaCm));
+  notificar();
+}
+
+export function calcularIMC(pesoKg: number, alturaCm: number): {
+  imc: number;
+  classificacao: string;
+  cor: string;
+} {
+  if (!pesoKg || !alturaCm) return { imc: 0, classificacao: 'Sem dados', cor: 'text-zinc-400' };
+  const hMetros = alturaCm / 100;
+  const imc = Math.round((pesoKg / (hMetros * hMetros)) * 10) / 10;
+  if (imc < 18.5) return { imc, classificacao: 'Abaixo do peso', cor: 'text-blue-400' };
+  if (imc < 25) return { imc, classificacao: 'Peso ideal', cor: 'text-emerald-400' };
+  if (imc < 30) return { imc, classificacao: 'Sobrepeso', cor: 'text-amber-400' };
+  return { imc, classificacao: 'Obesidade', cor: 'text-rose-400' };
+}
+
+export type GrupoAnatomico =
+  | 'peito'
+  | 'ombros'
+  | 'biceps'
+  | 'triceps'
+  | 'antebraco'
+  | 'costas'
+  | 'abdomen'
+  | 'quadriceps'
+  | 'posterior'
+  | 'gluteos';
+
+export interface StatusFadigaMuscular {
+  grupo: GrupoAnatomico;
+  label: string;
+  recuperacaoPct: number; // 0 = exausto, 100 = 100% recuperado
+  status: 'recuperado' | 'recuperando' | 'fadigado';
+  seriesRecentes: number;
+  ultimoTreinoHorasAtras: number | null;
+}
+
+function mapearExercicioParaGrupos(name: string, bodyPart: string): GrupoAnatomico[] {
+  const n = name.toLowerCase();
+  const b = bodyPart.toLowerCase();
+  const grupos = new Set<GrupoAnatomico>();
+
+  if (b.includes('peito') || n.includes('supino') || n.includes('peck') || n.includes('crossover')) {
+    grupos.add('peito');
+    grupos.add('triceps');
+    grupos.add('ombros');
+  }
+  if (b.includes('ombro') || n.includes('elevação lateral') || n.includes('crucifixo inverso')) {
+    grupos.add('ombros');
+  }
+  if (n.includes('tríceps') || n.includes('triceps')) {
+    grupos.add('triceps');
+  }
+  if (n.includes('rosca inversa')) {
+    grupos.add('antebraco');
+    grupos.add('biceps');
+  } else if (n.includes('rosca') || n.includes('bíceps') || n.includes('biceps')) {
+    grupos.add('biceps');
+    grupos.add('antebraco');
+  }
+  if (b.includes('costa') || n.includes('puxada') || n.includes('remada')) {
+    grupos.add('costas');
+    grupos.add('biceps');
+  }
+  if (b.includes('abd') || n.includes('abdominal')) {
+    grupos.add('abdomen');
+  }
+  if (b.includes('quadr') || n.includes('hack') || n.includes('extensora') || n.includes('leg') || n.includes('agachamento')) {
+    grupos.add('quadriceps');
+    grupos.add('gluteos');
+  }
+  if (b.includes('isquio') || n.includes('flexora') || n.includes('stiff')) {
+    grupos.add('posterior');
+  }
+  if (b.includes('glút') || b.includes('glut') || n.includes('abdutora') || n.includes('pélvica')) {
+    grupos.add('gluteos');
+  }
+
+  return Array.from(grupos);
+}
+
+/**
+ * Calcula a recuperação muscular (0-100%) estilo Gym WP com base nas últimas 72h de treinos
+ */
+export function calcularFadigaMuscular(): Record<GrupoAnatomico, StatusFadigaMuscular> {
+  const labels: Record<GrupoAnatomico, string> = {
+    peito: 'Peitoral',
+    ombros: 'Ombros (Deltóides)',
+    biceps: 'Bíceps',
+    triceps: 'Tríceps',
+    antebraco: 'Antebraço',
+    costas: 'Costas & Dorsais',
+    abdomen: 'Abdômen & Core',
+    quadriceps: 'Quadríceps',
+    posterior: 'Posterior de Coxa',
+    gluteos: 'Glúteos',
+  };
+
+  const resultado = {} as Record<GrupoAnatomico, StatusFadigaMuscular>;
+  (Object.keys(labels) as GrupoAnatomico[]).forEach((g) => {
+    resultado[g] = {
+      grupo: g,
+      label: labels[g],
+      recuperacaoPct: 100,
+      status: 'recuperado',
+      seriesRecentes: 0,
+      ultimoTreinoHorasAtras: null,
+    };
+  });
+
+  const sessoes = obterHistoricoSessoes();
+  const agoraMs = Date.now();
+
+  for (const s of sessoes) {
+    const fimMs = new Date(s.dataFim).getTime();
+    const horasAtras = Math.max(0, (agoraMs - fimMs) / (1000 * 60 * 60));
+    if (horasAtras > 72) continue;
+
+    for (const ex of s.exercicios) {
+      const seriesFeitas = ex.series.filter((sr) => sr.concluida).length;
+      if (seriesFeitas === 0) continue;
+
+      const grupos = mapearExercicioParaGrupos(ex.name, ex.bodyPart);
+      grupos.forEach((g, idx) => {
+        // Músculo primário sofre mais fadiga que sinérgico
+        const pesoFadiga = idx === 0 ? 1 : 0.45;
+        const impacto = Math.min(85, seriesFeitas * 16 * pesoFadiga);
+        const fatorTempo = Math.max(0, 1 - horasAtras / 72);
+        const fadigaAtual = impacto * fatorTempo;
+
+        const atual = resultado[g];
+        const novaRec = Math.max(10, Math.round(atual.recuperacaoPct - fadigaAtual));
+        atual.recuperacaoPct = novaRec;
+        atual.seriesRecentes += seriesFeitas;
+        if (atual.ultimoTreinoHorasAtras === null || horasAtras < atual.ultimoTreinoHorasAtras) {
+          atual.ultimoTreinoHorasAtras = Math.round(horasAtras);
+        }
+        atual.status =
+          novaRec >= 80 ? 'recuperado' : novaRec >= 45 ? 'recuperando' : 'fadigado';
+      });
+    }
+  }
+
+  return resultado;
+}
+
+/**
+ * Dados para o gráfico de distribuição muscular (séries acumuladas)
+ */
+export function obterDistribuicaoMuscular(): Array<{ grupo: string; series: number; volumeKg: number }> {
+  const sessoes = obterHistoricoSessoes();
+  const mapa = new Map<string, { series: number; volumeKg: number }>();
+
+  for (const s of sessoes) {
+    for (const ex of s.exercicios) {
+      const feitas = ex.series.filter((sr) => sr.concluida);
+      if (feitas.length === 0) continue;
+      const bp = ex.bodyPart.charAt(0).toUpperCase() + ex.bodyPart.slice(1);
+      const vol = feitas.reduce((acc, sr) => acc + (sr.pesoKg || 0) * (sr.reps || 0), 0);
+      const prev = mapa.get(bp) || { series: 0, volumeKg: 0 };
+      mapa.set(bp, {
+        series: prev.series + feitas.length,
+        volumeKg: prev.volumeKg + vol,
+      });
+    }
+  }
+
+  return Array.from(mapa.entries())
+    .map(([grupo, d]) => ({ grupo, series: d.series, volumeKg: Math.round(d.volumeKg) }))
+    .sort((a, b) => b.series - a.series);
+}
+
 /**
  * Portabilidade OpenGym: Exportar Backup JSON Completo e CSV de Treinos
  */

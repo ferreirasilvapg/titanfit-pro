@@ -81,92 +81,86 @@ export const CreateEditWorkoutModal: React.FC<Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
-      <div className="bg-[#111827] border border-slate-700/80 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
-        {/* Topo do Modal */}
-        <div className="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between bg-gradient-to-r from-emerald-950/30 to-slate-900">
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+      <div className="bg-[#131823] border border-[#1E2638] rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+        <div className="p-4 sm:p-5 border-b border-[#1E2638] flex items-center justify-between bg-[#0B0E14]">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
-              <Dumbbell className="w-5 h-5 text-emerald-400" />
+            <div className="w-9 h-9 rounded-xl bg-[#2563EB]/20 text-[#3B82F6] border border-[#3B82F6]/30 flex items-center justify-center">
+              <Dumbbell className="w-5 h-5 text-[#3B82F6]" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-black text-white">
-                {treinoParaEditar ? 'Editar Treino Particular' : 'Criar Meu Treino Particular'}
+              <h3 className="text-base sm:text-lg font-bold text-white">
+                {treinoParaEditar ? 'Editar Rotina' : 'Criar Nova Rotina'}
               </h3>
-              <p className="text-[11px] text-slate-400">
-                Configure sua rotina personalizada com GIFs em loop
+              <p className="text-xs sm:text-sm text-slate-400">
+                Configure sua ficha personalizada com GIFs em loop
               </p>
             </div>
           </div>
           <button
             onClick={onFechar}
-            className="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition cursor-pointer"
+            className="w-9 h-9 rounded-xl bg-[#131823] hover:bg-[#1E2638] text-slate-400 hover:text-white flex items-center justify-center transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Corpo com Scroll */}
-        <form onSubmit={handleSalvar} className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 text-xs sm:text-sm">
-          {/* Presets Rápidos */}
+        <form onSubmit={handleSalvar} className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 text-sm">
           {!treinoParaEditar && (
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                Sugestões Rápidas de Divisão:
+              <label className="text-sm font-semibold text-slate-300 flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-[#3B82F6]" />
+                <span>Sugestões Rápidas de Divisão:</span>
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {PRESETS_RAPIDOS.map((p, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => aplicarPreset(p)}
-                    className="text-left p-2 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-emerald-500/50 hover:bg-emerald-950/20 transition cursor-pointer group"
+                    className="text-left p-2.5 rounded-xl bg-[#0B0E14] border border-[#1E2638] hover:border-[#3B82F6] transition cursor-pointer group"
                   >
-                    <div className="font-bold text-slate-200 group-hover:text-emerald-300 text-xs truncate">
+                    <div className="font-semibold text-slate-200 group-hover:text-[#60A5FA] text-xs sm:text-sm truncate">
                       {p.titulo}
                     </div>
-                    <div className="text-[10px] text-slate-500 truncate">{p.foco}</div>
+                    <div className="text-xs text-slate-400 truncate">{p.foco}</div>
                   </button>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Nome do Treino */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-300">
-              Nome do Treino <span className="text-emerald-400">*</span>
+            <label className="text-sm font-semibold text-slate-300">
+              Nome do Treino <span className="text-[#3B82F6]">*</span>
             </label>
             <input
               type="text"
               required
-              placeholder="Ex: Treino A • Peito e Tríceps Pesado"
+              placeholder="Ex: Treino A · Peito e Tríceps"
               value={titulo}
               onChange={(e) => setTitulo(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 text-xs sm:text-sm font-medium"
+              className="w-full min-h-[44px] bg-[#0B0E14] border border-[#1E2638] rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-[#3B82F6] text-sm font-medium"
             />
           </div>
 
-          {/* Foco Principal */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-300">
+            <label className="text-sm font-semibold text-slate-300">
               Foco Muscular ou Objetivo
             </label>
             <input
               type="text"
-              placeholder="Ex: Hipertrofia Peitoral e Deltoides"
+              placeholder="Ex: Definição e Peitoral"
               value={foco}
               onChange={(e) => setFoco(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 text-xs sm:text-sm font-medium"
+              className="w-full min-h-[44px] bg-[#0B0E14] border border-[#1E2638] rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-[#3B82F6] text-sm font-medium"
             />
           </div>
 
-          {/* Dias da Semana Recomendados */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-emerald-400" />
-              Dias da Semana Sugeridos:
+            <label className="text-sm font-semibold text-slate-300 flex items-center gap-1.5">
+              <Calendar className="w-4 h-4 text-[#3B82F6]" />
+              <span>Dias da Semana Sugeridos:</span>
             </label>
             <div className="flex flex-wrap gap-1.5">
               {DIAS_DISPONIVEIS.map((dia) => {
@@ -176,10 +170,10 @@ export const CreateEditWorkoutModal: React.FC<Props> = ({
                     key={dia}
                     type="button"
                     onClick={() => toggleDia(dia)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border ${
+                    className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-bold transition cursor-pointer border ${
                       selecionado
-                        ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-sm'
-                        : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
+                        ? 'bg-[#2563EB] text-white border-[#3B82F6]'
+                        : 'bg-[#0B0E14] text-slate-400 border-[#1E2638] hover:text-white'
                     }`}
                   >
                     {dia}
@@ -189,36 +183,34 @@ export const CreateEditWorkoutModal: React.FC<Props> = ({
             </div>
           </div>
 
-          {/* Descrição ou Observações */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-300">
+            <label className="text-sm font-semibold text-slate-300">
               Observações ou Instruções (Opcional)
             </label>
             <textarea
               rows={2}
-              placeholder="Ex: Descanso de 90 segundos entre séries. Aumentar 2kg se completar 12 reps."
+              placeholder="Ex: Descanso de 90 segundos entre séries."
               value={descricao}
               onChange={(e) => setDescricao(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 text-xs resize-none font-medium"
+              className="w-full bg-[#0B0E14] border border-[#1E2638] rounded-xl p-3 text-white placeholder-slate-500 focus:outline-none focus:border-[#3B82F6] text-sm resize-none font-medium"
             />
           </div>
 
-          {/* Botões de Ação */}
-          <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-800">
+          <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#1E2638]">
             <button
               type="button"
               onClick={onFechar}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 transition cursor-pointer"
+              className="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold text-slate-300 hover:text-white bg-[#0B0E14] border border-[#1E2638] transition cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={!titulo.trim()}
-              className="bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-lg active:scale-95"
+              className="min-h-[44px] bg-[#2563EB] hover:bg-[#3B82F6] disabled:opacity-50 text-white font-bold text-sm px-5 py-2.5 rounded-xl transition cursor-pointer flex items-center gap-1.5"
             >
-              <Check className="w-4 h-4 stroke-[3]" />
-              <span>{treinoParaEditar ? 'Salvar Alterações' : 'Salvar Treino Particular'}</span>
+              <Check className="w-4 h-4" />
+              <span>{treinoParaEditar ? 'Salvar Alterações' : 'Salvar Rotina'}</span>
             </button>
           </div>
         </form>

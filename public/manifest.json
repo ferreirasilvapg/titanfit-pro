@@ -1,14 +1,14 @@
 {
   "id": "/",
-  "name": "TitanFit - Fitness & Nutrição PWA",
-  "short_name": "TitanFit",
-  "description": "Aplicativo PWA completo de treino, acervo biomecânico com GIFs em loop, IA nutricional e rastreamento de hidratação.",
+  "name": "Gym WP — Plano de Treino & Gráficos",
+  "short_name": "Gym WP",
+  "description": "Aplicativo PWA completo estilo Gym WP 100% liberado com Treino 4 Dias, mapa de fadiga muscular, gráficos, IMC e GIFs biomecânicos.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b0f19",
-  "theme_color": "#0b0f19",
+  "background_color": "#0B0E14",
+  "theme_color": "#0B0E14",
   "categories": ["health", "fitness", "lifestyle", "sports"],
   "icons": [
     {

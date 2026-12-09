@@ -67,22 +67,22 @@ export const ExerciseCatalog: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Cabeçalho e Filtros */}
-      <div className="bg-[#111114] border border-zinc-800 rounded-2xl p-5 space-y-4">
+      <div className="bg-[#131823] border border-[#1E2638] rounded-2xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="text-xs text-zinc-400 font-mono tabular-nums">
-              Biblioteca OpenGym · {todosFiltrados.length} exercícios disponíveis
+            <div className="text-sm text-slate-400 font-mono tabular-nums">
+              Biblioteca Gym WP · {todosFiltrados.length} exercícios liberados
             </div>
-            <h2 className="text-2xl font-bold text-white tracking-tight mt-0.5">
+            <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight mt-0.5">
               Biblioteca de Exercícios & Biomecânica
             </h2>
-            <p className="text-xs text-zinc-400 mt-0.5">
+            <p className="text-sm sm:text-base text-slate-400 mt-0.5">
               Consulte a execução em loop, registre cargas diretamente ou visualize recordes pessoais.
             </p>
           </div>
 
-          <div className="relative w-full md:w-72">
-            <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative w-full md:w-80">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={termo}
@@ -91,19 +91,19 @@ export const ExerciseCatalog: React.FC = () => {
                 setPagina(1);
               }}
               placeholder="Buscar exercício ou músculo..."
-              className="w-full min-h-[42px] bg-zinc-950 border border-zinc-800 rounded-xl pl-9 pr-3 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
+              className="w-full min-h-[46px] bg-[#0B0E14] border border-[#1E2638] rounded-xl pl-10 pr-3.5 text-sm sm:text-base text-white placeholder-slate-500 focus:outline-none focus:border-[#3B82F6]"
             />
           </div>
         </div>
 
         {/* Filtros por Grupo Muscular */}
-        <div className="space-y-2 pt-2 border-t border-zinc-800/80">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
-            <Filter className="w-3.5 h-3.5 text-emerald-400" />
+        <div className="space-y-2 pt-2 border-t border-[#1E2638]">
+          <div className="flex items-center gap-1.5 text-sm font-medium text-slate-300">
+            <Filter className="w-4 h-4 text-[#3B82F6]" />
             <span>Grupo Muscular</span>
           </div>
 
-          <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+          <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
             {grupos.map((g) => (
               <button
                 key={g.id}
@@ -111,10 +111,10 @@ export const ExerciseCatalog: React.FC = () => {
                   setGrupoMuscular(g.id);
                   setPagina(1);
                 }}
-                className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-semibold whitespace-nowrap transition cursor-pointer ${
                   grupoMuscular === g.id
-                    ? 'bg-emerald-500 text-zinc-950 font-bold'
-                    : 'bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white border border-zinc-800'
+                    ? 'bg-[#2563EB] text-white font-bold'
+                    : 'bg-[#0B0E14] text-slate-300 hover:bg-[#1E2638] hover:text-white border border-[#1E2638]'
                 }`}
               >
                 {g.label}
@@ -124,13 +124,13 @@ export const ExerciseCatalog: React.FC = () => {
         </div>
 
         {/* Filtros por Equipamento */}
-        <div className="space-y-2 pt-2 border-t border-zinc-800/80">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
-            <Layers className="w-3.5 h-3.5 text-emerald-400" />
+        <div className="space-y-2 pt-2 border-t border-[#1E2638]">
+          <div className="flex items-center gap-1.5 text-sm font-medium text-slate-300">
+            <Layers className="w-4 h-4 text-[#3B82F6]" />
             <span>Equipamento</span>
           </div>
 
-          <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+          <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
             {equipamentos.map((eq) => (
               <button
                 key={eq.id}
@@ -138,10 +138,10 @@ export const ExerciseCatalog: React.FC = () => {
                   setEquipamento(eq.id);
                   setPagina(1);
                 }}
-                className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-sm font-semibold whitespace-nowrap transition cursor-pointer ${
                   equipamento === eq.id
-                    ? 'bg-zinc-100 text-zinc-950 font-bold'
-                    : 'bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white border border-zinc-800'
+                    ? 'bg-slate-100 text-slate-950 font-bold'
+                    : 'bg-[#0B0E14] text-slate-300 hover:bg-[#1E2638] hover:text-white border border-[#1E2638]'
                 }`}
               >
                 {eq.label}
@@ -153,16 +153,16 @@ export const ExerciseCatalog: React.FC = () => {
 
       {/* Grade de Exercícios */}
       {itensPagina.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {itensPagina.map((exercicio) => (
             <BiomechanicalExerciseCard key={exercicio.id} exercicio={exercicio} />
           ))}
         </div>
       ) : (
-        <div className="bg-[#111114] border border-zinc-800 rounded-2xl p-10 text-center space-y-2">
-          <Dumbbell className="w-8 h-8 text-zinc-600 mx-auto" />
-          <h3 className="text-sm font-bold text-white">Nenhum exercício encontrado</h3>
-          <p className="text-xs text-zinc-400">
+        <div className="bg-[#131823] border border-[#1E2638] rounded-2xl p-10 text-center space-y-2">
+          <Dumbbell className="w-8 h-8 text-slate-500 mx-auto" />
+          <h3 className="text-base font-bold text-white">Nenhum exercício encontrado</h3>
+          <p className="text-sm text-slate-400">
             Tente limpar a busca ou escolher outro grupo muscular.
           </p>
         </div>
@@ -170,8 +170,8 @@ export const ExerciseCatalog: React.FC = () => {
 
       {/* Paginação */}
       {totalPaginas > 1 && (
-        <div className="flex items-center justify-between bg-[#111114] border border-zinc-800 rounded-2xl px-4 py-3">
-          <span className="text-xs text-zinc-400 font-mono tabular-nums">
+        <div className="flex items-center justify-between bg-[#131823] border border-[#1E2638] rounded-2xl px-4 py-3">
+          <span className="text-sm text-slate-400 font-mono tabular-nums">
             Página {paginaSegura} de {totalPaginas}
           </span>
 
@@ -179,19 +179,19 @@ export const ExerciseCatalog: React.FC = () => {
             <button
               onClick={() => setPagina((p) => Math.max(1, p - 1))}
               disabled={paginaSegura === 1}
-              className="min-h-[38px] flex items-center gap-1 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40 text-white px-3 py-1.5 rounded-xl text-xs font-semibold border border-zinc-800 cursor-pointer"
+              className="min-h-[42px] flex items-center gap-1 bg-[#0B0E14] hover:bg-[#1E2638] disabled:opacity-40 text-white px-3.5 py-1.5 rounded-xl text-sm font-semibold border border-[#1E2638] cursor-pointer"
             >
-              <ChevronLeft className="w-3.5 h-3.5" />
+              <ChevronLeft className="w-4 h-4" />
               <span>Anterior</span>
             </button>
 
             <button
               onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))}
               disabled={paginaSegura >= totalPaginas}
-              className="min-h-[38px] flex items-center gap-1 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-zinc-950 font-bold px-3 py-1.5 rounded-xl text-xs cursor-pointer"
+              className="min-h-[42px] flex items-center gap-1 bg-[#2563EB] hover:bg-[#3B82F6] disabled:opacity-40 text-white font-bold px-3.5 py-1.5 rounded-xl text-sm cursor-pointer"
             >
               <span>Próxima</span>
-              <ChevronRight className="w-3.5 h-3.5" />
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>

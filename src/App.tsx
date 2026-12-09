@@ -25,20 +25,20 @@ import { ActiveWorkoutSession } from './components/ActiveWorkoutSession';
 import { OpenGymHistoryView } from './components/OpenGymHistoryView';
 import {
   Dumbbell,
-  History,
+  BarChart3,
   BookOpen,
   Play,
   ShieldCheck,
   Scale,
 } from 'lucide-react';
 
-type AbaPrincipal = 'treinos' | 'exercicios' | 'historico' | 'corpo';
+type AbaPrincipal = 'treinos' | 'graficos' | 'exercicios' | 'corpo';
 
 export default function App() {
   const [abaAtiva, setAbaAtiva] = useState<AbaPrincipal>('treinos');
   const [subAbaTreinos, setSubAbaTreinos] = useState<'rotinas' | 'anti_lesao'>('rotinas');
 
-  // Sessão de treino ao vivo (Estilo OpenGym)
+  // Sessão de treino ao vivo (Estilo Gym WP)
   const [sessaoAtiva, setSessaoAtiva] = useState<TreinoParticular | null>(null);
   const [modalQuestionarioAberto, setModalQuestionarioAberto] = useState(false);
 
@@ -81,69 +81,74 @@ export default function App() {
         onFechar={() => setSessaoAtiva(null)}
         onFinalizado={() => {
           setSessaoAtiva(null);
-          setAbaAtiva('historico');
+          setAbaAtiva('graficos');
         }}
       />
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-zinc-100 flex flex-col pb-20 lg:pb-10 w-full max-w-full overflow-x-hidden">
+    <div className="min-h-screen bg-[#0B0E14] text-slate-100 flex flex-col pb-20 lg:pb-10 w-full max-w-full overflow-x-hidden">
       <PWAInstallBanner />
       <OfflineIndicator />
 
       {/* Top Bar Contract (3 zonas separadas por gap-8) */}
-      <header className="sticky top-0 z-30 border-b border-zinc-800/90 bg-[#09090b]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-[#1E2638] bg-[#0B0E14]/95 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
-          {/* Zona 1: Wordmark em 1 linha */}
+          {/* Zona 1: Wordmark Gym WP em 1 linha */}
           <button
             onClick={() => setAbaAtiva('treinos')}
-            className="text-xl sm:text-2xl font-display font-extrabold tracking-tight text-white whitespace-nowrap shrink-0 cursor-pointer"
+            className="text-xl sm:text-2xl font-display font-extrabold tracking-tight text-white whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2"
           >
-            Open<span className="text-emerald-400">Gym</span>
+            <span className="w-8 h-8 rounded-lg bg-[#2563EB] flex items-center justify-center text-white">
+              <Dumbbell className="w-4 h-4" />
+            </span>
+            <span>
+              Gym <span className="text-[#3B82F6]">WP</span>
+            </span>
           </button>
 
           {/* Zona 2: 4 Links de navegação em texto limpo */}
-          <nav className="hidden lg:flex items-center gap-8 text-base font-medium">
+          <nav className="hidden lg:flex items-center gap-8 text-base font-semibold">
             <button
               onClick={() => setAbaAtiva('treinos')}
               className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 abaAtiva === 'treinos'
-                  ? 'border-emerald-400 text-white'
-                  : 'border-transparent text-zinc-400 hover:text-white'
+                  ? 'border-[#3B82F6] text-white'
+                  : 'border-transparent text-slate-400 hover:text-white'
               }`}
             >
               Treinos
             </button>
             <button
+              onClick={() => setAbaAtiva('graficos')}
+              className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                abaAtiva === 'graficos'
+                  ? 'border-[#3B82F6] text-white'
+                  : 'border-transparent text-slate-400 hover:text-white'
+              }`}
+            >
+              Fadiga & Gráficos
+            </button>
+            <button
               onClick={() => setAbaAtiva('exercicios')}
               className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 abaAtiva === 'exercicios'
-                  ? 'border-emerald-400 text-white'
-                  : 'border-transparent text-zinc-400 hover:text-white'
+                  ? 'border-[#3B82F6] text-white'
+                  : 'border-transparent text-slate-400 hover:text-white'
               }`}
             >
               Exercícios
             </button>
             <button
-              onClick={() => setAbaAtiva('historico')}
-              className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                abaAtiva === 'historico'
-                  ? 'border-emerald-400 text-white'
-                  : 'border-transparent text-zinc-400 hover:text-white'
-              }`}
-            >
-              Histórico
-            </button>
-            <button
               onClick={() => setAbaAtiva('corpo')}
               className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 abaAtiva === 'corpo'
-                  ? 'border-emerald-400 text-white'
-                  : 'border-transparent text-zinc-400 hover:text-white'
+                  ? 'border-[#3B82F6] text-white'
+                  : 'border-transparent text-slate-400 hover:text-white'
               }`}
             >
-              Corpo
+              Corpo & IMC
             </button>
           </nav>
 
@@ -151,7 +156,7 @@ export default function App() {
           <div className="flex items-center shrink-0">
             <button
               onClick={handleIniciarTreinoRapido}
-              className="min-h-[44px] px-4 sm:px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0"
+              className="min-h-[44px] px-4 sm:px-5 py-2 rounded-xl bg-[#2563EB] hover:bg-[#3B82F6] text-white font-bold text-sm sm:text-base transition cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0"
             >
               <Play className="w-4 h-4 fill-current" />
               <span>Iniciar Treino</span>
@@ -166,33 +171,33 @@ export default function App() {
           <div className="space-y-6">
             {/* Barra de controle de sub-aba */}
             <div className="flex items-center justify-between gap-3 flex-wrap">
-              <div className="flex items-center gap-1 p-1 bg-[#111114] border border-zinc-800 rounded-xl">
+              <div className="flex items-center gap-1 p-1 bg-[#131823] border border-[#1E2638] rounded-xl">
                 <button
                   onClick={() => setSubAbaTreinos('rotinas')}
-                  className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer whitespace-nowrap ${
+                  className={`min-h-[44px] px-4 py-2 rounded-lg text-sm sm:text-base font-semibold transition cursor-pointer whitespace-nowrap ${
                     subAbaTreinos === 'rotinas'
-                      ? 'bg-zinc-800 text-white'
-                      : 'text-zinc-400 hover:text-white'
+                      ? 'bg-[#2563EB] text-white'
+                      : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   Treino 4 Dias & Rotinas
                 </button>
                 <button
                   onClick={() => setSubAbaTreinos('anti_lesao')}
-                  className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                  className={`min-h-[44px] px-4 py-2 rounded-lg text-sm sm:text-base font-semibold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                     subAbaTreinos === 'anti_lesao'
-                      ? 'bg-zinc-800 text-white'
-                      : 'text-zinc-400 hover:text-white'
+                      ? 'bg-[#2563EB] text-white'
+                      : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                  <ShieldCheck className="w-4 h-4 text-[#60A5FA]" />
                   <span>Adaptação Anti-Lesão</span>
                 </button>
               </div>
 
               <button
                 onClick={() => setModalQuestionarioAberto(true)}
-                className="min-h-[42px] px-4 py-2 rounded-xl bg-[#111114] border border-zinc-800 hover:border-zinc-700 text-sm font-medium text-zinc-300 hover:text-white transition cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#131823] border border-[#1E2638] hover:border-[#3B82F6] text-sm sm:text-base font-medium text-slate-200 hover:text-white transition cursor-pointer whitespace-nowrap"
               >
                 Avaliação Articular
               </button>
@@ -209,53 +214,53 @@ export default function App() {
           </div>
         )}
 
-        {abaAtiva === 'exercicios' && <ExerciseCatalog />}
+        {abaAtiva === 'graficos' && <OpenGymHistoryView modo="graficos" />}
 
-        {abaAtiva === 'historico' && <OpenGymHistoryView modo="historico" />}
+        {abaAtiva === 'exercicios' && <ExerciseCatalog />}
 
         {abaAtiva === 'corpo' && <OpenGymHistoryView modo="corpo" />}
       </main>
 
-      {/* Barra Inferior Mobile Compacta (4 abas puras do OpenGym) */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#09090b]/95 backdrop-blur-md border-t border-zinc-800 grid grid-cols-4 items-center h-16">
+      {/* Barra Inferior Mobile Compacta (4 abas estilo Gym WP) */}
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0B0E14]/95 backdrop-blur-md border-t border-[#1E2638] grid grid-cols-4 items-center h-16">
         <button
           onClick={() => setAbaAtiva('treinos')}
           className={`min-h-[44px] flex flex-col items-center justify-center gap-1 cursor-pointer transition ${
-            abaAtiva === 'treinos' ? 'text-emerald-400' : 'text-zinc-400 hover:text-zinc-200'
+            abaAtiva === 'treinos' ? 'text-[#3B82F6]' : 'text-slate-400 hover:text-slate-200'
           }`}
         >
           <Dumbbell className="w-5 h-5" />
-          <span className="text-xs font-medium tracking-tight">Treinos</span>
+          <span className="text-xs font-semibold tracking-tight">Treinos</span>
+        </button>
+
+        <button
+          onClick={() => setAbaAtiva('graficos')}
+          className={`min-h-[44px] flex flex-col items-center justify-center gap-1 cursor-pointer transition ${
+            abaAtiva === 'graficos' ? 'text-[#3B82F6]' : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <BarChart3 className="w-5 h-5" />
+          <span className="text-xs font-semibold tracking-tight">Gráficos</span>
         </button>
 
         <button
           onClick={() => setAbaAtiva('exercicios')}
           className={`min-h-[44px] flex flex-col items-center justify-center gap-1 cursor-pointer transition ${
-            abaAtiva === 'exercicios' ? 'text-emerald-400' : 'text-zinc-400 hover:text-zinc-200'
+            abaAtiva === 'exercicios' ? 'text-[#3B82F6]' : 'text-slate-400 hover:text-slate-200'
           }`}
         >
           <BookOpen className="w-5 h-5" />
-          <span className="text-xs font-medium tracking-tight">Exercícios</span>
-        </button>
-
-        <button
-          onClick={() => setAbaAtiva('historico')}
-          className={`min-h-[44px] flex flex-col items-center justify-center gap-1 cursor-pointer transition ${
-            abaAtiva === 'historico' ? 'text-emerald-400' : 'text-zinc-400 hover:text-zinc-200'
-          }`}
-        >
-          <History className="w-5 h-5" />
-          <span className="text-xs font-medium tracking-tight">Histórico</span>
+          <span className="text-xs font-semibold tracking-tight">Exercícios</span>
         </button>
 
         <button
           onClick={() => setAbaAtiva('corpo')}
           className={`min-h-[44px] flex flex-col items-center justify-center gap-1 cursor-pointer transition ${
-            abaAtiva === 'corpo' ? 'text-emerald-400' : 'text-zinc-400 hover:text-zinc-200'
+            abaAtiva === 'corpo' ? 'text-[#3B82F6]' : 'text-slate-400 hover:text-slate-200'
           }`}
         >
           <Scale className="w-5 h-5" />
-          <span className="text-xs font-medium tracking-tight">Corpo</span>
+          <span className="text-xs font-semibold tracking-tight">Corpo</span>
         </button>
       </nav>
 

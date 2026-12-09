@@ -26,8 +26,8 @@ html, body, #root {
 }
 
 body {
-  background-color: #09090b;
-  color: #f4f4f5;
+  background-color: #0B0E14;
+  color: #f1f5f9;
   font-family: var(--font-sans);
   font-size: 1rem;
   line-height: 1.55;
@@ -62,14 +62,14 @@ h1, h2, h3, h4, .font-display {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #09090b;
+  background: #0B0E14;
 }
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
+  background: #1E2638;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: #2563EB;
 }
 
 @keyframes shimmer {

@@ -143,26 +143,26 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
 
   return (
     <>
-      <div className="bg-[#111114] border border-zinc-800 rounded-2xl overflow-hidden flex flex-col justify-between group">
+      <div className="bg-[#131823] border border-[#1E2638] rounded-2xl overflow-hidden flex flex-col justify-between group">
         <div>
           {/* Cabeçalho Limpo sem Pílulas */}
           <div className="p-4 sm:p-5 pb-3 space-y-2">
-            <div className="flex items-center justify-between gap-2 text-sm text-zinc-400">
+            <div className="flex items-center justify-between gap-2 text-sm text-slate-400">
               <div className="flex items-center gap-1.5 truncate">
-                <span className="capitalize text-emerald-400 font-medium">{exercicio.bodyPart}</span>
+                <span className="capitalize text-[#3B82F6] font-semibold">{exercicio.bodyPart}</span>
                 <span aria-hidden="true">·</span>
                 <span className="capitalize truncate">{exercicio.equipment}</span>
                 {ehModeloObrigatorio && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="text-zinc-300">Referência</span>
+                    <span className="text-slate-300">Referência</span>
                   </>
                 )}
               </div>
 
               {cargaMaxima > 0 && (
                 <div
-                  className="flex items-center gap-1 text-sm font-mono tabular-nums font-bold text-emerald-400 flex-shrink-0"
+                  className="flex items-center gap-1 text-sm font-mono tabular-nums font-bold text-[#3B82F6] flex-shrink-0"
                   title="Recorde Pessoal (PR)"
                 >
                   <Trophy className="w-4 h-4" />
@@ -171,12 +171,12 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
               )}
             </div>
 
-            <h3 className="text-lg font-bold text-white leading-snug">
+            <h3 className="text-lg sm:text-xl font-bold text-white leading-snug">
               {exercicio.name}
             </h3>
 
-            <div className="flex items-center gap-2 text-sm text-zinc-400 flex-wrap">
-              <span className="font-mono tabular-nums font-semibold text-emerald-400">
+            <div className="flex items-center gap-2 text-sm sm:text-base text-slate-400 flex-wrap">
+              <span className="font-mono tabular-nums font-semibold text-[#60A5FA]">
                 {exercicio.seriesReps || '3 séries × 10-12 reps'}
               </span>
               <span aria-hidden="true">·</span>
@@ -185,7 +185,7 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
           </div>
 
           {/* Visualizador do GIF em Loop Contínuo (Zero Spinners) */}
-          <div className="relative aspect-video bg-white border-y border-zinc-800 flex items-center justify-center overflow-hidden">
+          <div className="relative aspect-video bg-white border-y border-[#1E2638] flex items-center justify-center overflow-hidden">
             {!erroFatal && urlAtiva ? (
               <img
                 key={urlAtiva}
@@ -201,11 +201,11 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
                 onError={handleTratarErroImagem}
               />
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-zinc-900 text-zinc-200">
-                <p className="text-sm font-semibold text-zinc-300 mb-1">
+              <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-[#0B0E14] text-slate-200">
+                <p className="text-sm font-semibold text-slate-300 mb-1">
                   Demonstração indisponível no momento
                 </p>
-                <p className="text-xs text-zinc-400 mb-3">
+                <p className="text-sm text-slate-400 mb-3">
                   Alvo: {exercicio.target} ({exercicio.seriesReps || '3 séries × 10-12 reps'})
                 </p>
                 <button
@@ -215,9 +215,9 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
                     const fontes = obterFontesDisponiveis();
                     setUrlAtiva(fontes[0] || '');
                   }}
-                  className="flex items-center gap-1.5 bg-emerald-500 text-zinc-950 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer hover:bg-emerald-400"
+                  className="flex items-center gap-1.5 bg-[#2563EB] text-white px-4 py-2 rounded-xl text-sm font-bold cursor-pointer hover:bg-[#3B82F6]"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
+                  <RotateCcw className="w-4 h-4" />
                   <span>Recarregar GIF</span>
                 </button>
               </div>
@@ -225,7 +225,7 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
 
             <button
               onClick={() => setModalZoomAberto(true)}
-              className="absolute top-2.5 right-2.5 min-h-[40px] min-w-[40px] flex items-center justify-center bg-zinc-950/80 hover:bg-zinc-950 text-white rounded-xl transition border border-white/15 cursor-pointer"
+              className="absolute top-2.5 right-2.5 min-h-[42px] min-w-[42px] flex items-center justify-center bg-[#0B0E14]/85 hover:bg-[#0B0E14] text-white rounded-xl transition border border-white/15 cursor-pointer"
               title="Expandir Demonstração"
             >
               <Maximize2 className="w-4 h-4" />
@@ -233,8 +233,8 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
           </div>
 
           {exercicio.dicas && (
-            <div className="px-4 sm:px-5 py-3 bg-zinc-950/50 border-b border-zinc-800/80 text-sm text-zinc-300 flex items-start gap-2 leading-relaxed">
-              <Info className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+            <div className="px-4 sm:px-5 py-3 bg-[#0B0E14]/60 border-b border-[#1E2638] text-sm sm:text-base text-slate-300 flex items-start gap-2 leading-relaxed">
+              <Info className="w-4 h-4 text-[#3B82F6] flex-shrink-0 mt-1" />
               <span>{exercicio.dicas}</span>
             </div>
           )}
@@ -243,14 +243,14 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
         {/* Registro Rápido de Carga */}
         <div className="p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-sm font-medium text-zinc-300 flex items-center gap-1.5 font-mono tabular-nums">
-              <Dumbbell className="w-4 h-4 text-emerald-400" />
+            <span className="text-sm font-medium text-slate-300 flex items-center gap-1.5 font-mono tabular-nums">
+              <Dumbbell className="w-4 h-4 text-[#3B82F6]" />
               {historico.length} {historico.length === 1 ? 'série salva' : 'séries salvas'}
             </span>
 
             <button
               onClick={() => setMostrarLog(!mostrarLog)}
-              className="min-h-[40px] px-2 text-sm font-bold text-emerald-400 hover:text-emerald-300 transition cursor-pointer"
+              className="min-h-[42px] px-2 text-sm font-bold text-[#3B82F6] hover:text-[#60A5FA] transition cursor-pointer"
             >
               {mostrarLog ? 'Fechar' : '+ Registrar Carga'}
             </button>
@@ -259,11 +259,11 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
           {mostrarLog && (
             <form
               onSubmit={handleSalvarSerie}
-              className="bg-zinc-950 p-3 rounded-xl border border-zinc-800 mb-3 space-y-2.5"
+              className="bg-[#0B0E14] p-3.5 rounded-xl border border-[#1E2638] mb-3 space-y-2.5"
             >
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="text-[11px] font-medium text-zinc-400 block mb-1">
+                  <label className="text-xs font-medium text-slate-400 block mb-1">
                     Carga (kg)
                   </label>
                   <input
@@ -273,13 +273,13 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
                     max="500"
                     value={pesoKg}
                     onChange={(e) => setPesoKg(e.target.value)}
-                    className="w-full min-h-[38px] bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 text-xs font-mono tabular-nums text-white focus:outline-none focus:border-emerald-500 font-bold"
+                    className="w-full min-h-[42px] bg-[#131823] border border-[#1E2638] rounded-lg px-2.5 text-sm font-mono tabular-nums text-white focus:outline-none focus:border-[#3B82F6] font-bold"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-medium text-zinc-400 block mb-1">
+                  <label className="text-xs font-medium text-slate-400 block mb-1">
                     Reps
                   </label>
                   <input
@@ -288,19 +288,19 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
                     max="100"
                     value={reps}
                     onChange={(e) => setReps(e.target.value)}
-                    className="w-full min-h-[38px] bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 text-xs font-mono tabular-nums text-white focus:outline-none focus:border-emerald-500 font-bold"
+                    className="w-full min-h-[42px] bg-[#131823] border border-[#1E2638] rounded-lg px-2.5 text-sm font-mono tabular-nums text-white focus:outline-none focus:border-[#3B82F6] font-bold"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-medium text-zinc-400 block mb-1">
+                  <label className="text-xs font-medium text-slate-400 block mb-1">
                     Esforço
                   </label>
                   <select
                     value={rpe}
                     onChange={(e) => setRpe(Number(e.target.value))}
-                    className="w-full min-h-[38px] bg-zinc-900 border border-zinc-800 rounded-lg px-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full min-h-[42px] bg-[#131823] border border-[#1E2638] rounded-lg px-2 text-sm text-white focus:outline-none focus:border-[#3B82F6]"
                   >
                     <option value={7}>RPE 7</option>
                     <option value={8}>RPE 8</option>
@@ -312,19 +312,19 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
 
               <button
                 type="submit"
-                className={`w-full min-h-[40px] rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                className={`w-full min-h-[44px] rounded-xl text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                   salvoSucesso
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-emerald-500 hover:bg-emerald-400 text-zinc-950'
+                    ? 'bg-[#10B981] text-slate-950'
+                    : 'bg-[#2563EB] hover:bg-[#3B82F6] text-white'
                 }`}
               >
                 {salvoSucesso ? (
                   <>
-                    <Check className="w-3.5 h-3.5" /> Salvo!
+                    <Check className="w-4 h-4" /> Salvo!
                   </>
                 ) : (
                   <>
-                    <Plus className="w-3.5 h-3.5" /> Salvar Série
+                    <Plus className="w-4 h-4" /> Salvar Série
                   </>
                 )}
               </button>
@@ -332,32 +332,32 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
           )}
 
           {historico.length > 0 ? (
-            <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1">
+            <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
               {historico.map((serie, index) => (
                 <div
                   key={serie.id || index}
-                  className="flex items-center justify-between text-xs bg-zinc-900/80 px-3 py-1.5 rounded-lg"
+                  className="flex items-center justify-between text-sm bg-[#0B0E14] border border-[#1E2638] px-3 py-2 rounded-lg"
                 >
                   <div className="flex items-center gap-2 font-mono tabular-nums">
-                    <span className="text-zinc-500">#{index + 1}</span>
-                    <span className="font-bold text-emerald-400">{serie.pesoKg} kg</span>
-                    <span className="text-zinc-500">×</span>
+                    <span className="text-slate-500">#{index + 1}</span>
+                    <span className="font-bold text-[#3B82F6]">{serie.pesoKg} kg</span>
+                    <span className="text-slate-500">×</span>
                     <span className="font-semibold text-white">{serie.repeticoes}</span>
-                    {serie.rpe && <span className="text-zinc-400">· RPE {serie.rpe}</span>}
+                    {serie.rpe && <span className="text-slate-400">· RPE {serie.rpe}</span>}
                   </div>
 
                   <button
                     onClick={() => handleExcluirSerie(index)}
-                    className="text-zinc-500 hover:text-rose-400 p-1 rounded transition cursor-pointer"
+                    className="text-slate-500 hover:text-rose-400 p-1 rounded transition cursor-pointer"
                     title="Excluir série"
                   >
-                    <Trash2 className="w-3 h-3" />
+                    <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-zinc-500">
+            <p className="text-sm text-slate-400">
               Nenhuma série registrada hoje.
             </p>
           )}
@@ -367,23 +367,23 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
       {/* Modal Zoom Full-Screen */}
       {modalZoomAberto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-md">
-          <div className="bg-[#111114] border border-zinc-800 w-full max-w-xl rounded-2xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+          <div className="bg-[#131823] border border-[#1E2638] w-full max-w-xl rounded-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#1E2638] pb-3">
               <div>
-                <h4 className="text-base font-bold text-white">{exercicio.name}</h4>
-                <p className="text-xs text-emerald-400 font-mono tabular-nums">
+                <h4 className="text-lg font-bold text-white">{exercicio.name}</h4>
+                <p className="text-sm text-[#3B82F6] font-mono tabular-nums">
                   {exercicio.seriesReps || '3 séries × 10-12 reps'} · {exercicio.target}
                 </p>
               </div>
               <button
                 onClick={() => setModalZoomAberto(false)}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center text-zinc-400 hover:text-white rounded-xl hover:bg-zinc-800 cursor-pointer"
+                className="min-h-[42px] min-w-[42px] flex items-center justify-center text-slate-400 hover:text-white rounded-xl hover:bg-[#1E2638] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="aspect-video bg-white rounded-xl flex items-center justify-center overflow-hidden border border-zinc-800">
+            <div className="aspect-video bg-white rounded-xl flex items-center justify-center overflow-hidden border border-[#1E2638]">
               <img
                 src={urlAtiva}
                 alt={exercicio.name}
@@ -393,14 +393,14 @@ export const BiomechanicalExerciseCard: React.FC<Props> = ({
             </div>
 
             {exercicio.dicas && (
-              <p className="text-xs text-zinc-300 bg-zinc-950 p-3 rounded-xl border border-zinc-800">
-                <strong className="text-emerald-400">Execução:</strong> {exercicio.dicas}
+              <p className="text-sm text-slate-300 bg-[#0B0E14] p-3.5 rounded-xl border border-[#1E2638]">
+                <strong className="text-[#3B82F6]">Execução:</strong> {exercicio.dicas}
               </p>
             )}
 
             <button
               onClick={() => setModalZoomAberto(false)}
-              className="w-full min-h-[44px] bg-zinc-800 hover:bg-zinc-700 text-white font-semibold rounded-xl transition text-xs cursor-pointer"
+              className="w-full min-h-[46px] bg-[#2563EB] hover:bg-[#3B82F6] text-white font-bold rounded-xl transition text-sm cursor-pointer"
             >
               Fechar Visualização
             </button>
